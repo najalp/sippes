@@ -226,12 +226,26 @@ Jika tampilan terasa lama, tekan **Ctrl+F5** (hard refresh).
 |--------|-------------------|
 | `http://localhost/` 404 | DocumentRoot vhost belum benar / Apache belum di-restart. Cek vhost lalu restart Apache. |
 | `/api/students` 404, halaman HTML tampil | `AllowOverride All` belum aktif atau `mod_rewrite` masih dikomentari. Aktifkan keduanya, restart Apache. |
-| Error koneksi database | Pastikan MySQL jalan, database `sippses` ada, user `sippses` dibuat, dan `config.php` sesuai. |
+| `SQLSTATE[HY000] [1045] Access denied for user 'sippses'@'localhost'` | User DB belum dibuat atau passwordnya beda. Jalankan ulang `setup-xampp.bat` (skrip sekarang otomatis membuat **dan mereset** password user), atau jalankan manual SQL di bawah. |
+| Error koneksi database lain | Pastikan MySQL jalan, database `sippses` ada, dan `config.php` sesuai. |
 | “Gagal menjalankan Python calculation engine” / skor tidak muncul | `python.bin` salah. Cek `where python`, isi path lengkap di `config.php`, restart Apache. Cek juga `python --version` (min. 3.8). |
 | `pdo_mysql` / `mbstring` tidak ada | Aktifkan di `php.ini`, restart Apache, cek `php.exe -m`. |
 | Panel navigasi tidak muncul | `assets/js/app-shell.js` gagal dimuat — cek tab Network di DevTools, lalu hard refresh. |
 | Data tidak muncul setelah simpan | Lihat pesan error/toast: NISN duplikat, asal sekolah < 3 karakter, atau nilai bukan angka 0–100. |
 | Port 80 bentrok | Pakai port 8080 seperti langkah 3.2. |
+
+SQL manual untuk memperbaiki user `sippses` (phpMyAdmin → tab **SQL**):
+
+```sql
+CREATE DATABASE IF NOT EXISTS sippses CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'sippses'@'localhost' IDENTIFIED BY 'sippses';
+CREATE USER IF NOT EXISTS 'sippses'@'127.0.0.1' IDENTIFIED BY 'sippses';
+ALTER USER 'sippses'@'localhost' IDENTIFIED BY 'sippses';
+ALTER USER 'sippses'@'127.0.0.1' IDENTIFIED BY 'sippses';
+GRANT ALL PRIVILEGES ON sippses.* TO 'sippses'@'localhost';
+GRANT ALL PRIVILEGES ON sippses.* TO 'sippses'@'127.0.0.1';
+FLUSH PRIVILEGES;
+```
 
 Log error Apache: `C:\xampp\apache\logs\error.log`.
 

@@ -22,6 +22,7 @@ param(
     [string]$XamppPath = 'C:\xampp',
     [int]$Port = 80,
     [string]$DbRootPassword = '',
+    [string]$ProjectDir = 'sippses',
     [switch]$NoBrowser,
     [switch]$NoPause
 )
@@ -90,7 +91,15 @@ if (-not (Test-Path (Join-Path $XamppPath 'apache\bin\httpd.exe'))) {
 }
 $RepoUrl     = 'https://github.com/najalp/sippes.git'
 $ZipUrl      = 'https://github.com/najalp/sippes/archive/refs/heads/main.zip'
-$ProjectRoot = Join-Path $XamppPath 'htdocs\sippses'
+$ProjectRoot = Join-Path $XamppPath ('htdocs\' + $ProjectDir)
+# Deteksi folder hasil clone/default Git (nama repo = sippes) agar tidak duplikat.
+if (-not (Test-Path (Join-Path $ProjectRoot 'public\api\index.php'))) {
+    $alternate = Join-Path $XamppPath 'htdocs\sippes'
+    if (Test-Path (Join-Path $alternate 'public\api\index.php')) {
+        $ProjectRoot = $alternate
+        Warn "Project ditemukan di '$alternate' (bukan '$ProjectRoot') - memakai folder tersebut."
+    }
+}
 $PublicRoot  = Join-Path $ProjectRoot 'public'
 $DocRoot     = $PublicRoot.Replace('\', '/')
 Okay "XAMPP: $XamppPath"
@@ -206,6 +215,7 @@ if (-not $pythonExe) {
 }
 
 # ---------------------------------------------------------------- 5. MySQL
+$phpExe = Join-Path $XamppPath 'php\php.exe'
 Info 'Memeriksa MySQL...'
 if (-not (Test-Port 3306)) {
     foreach ($service in @('MySQL', 'MySQL57', 'MySQL80', 'MariaDB')) {
@@ -233,6 +243,9 @@ function Invoke-MySql {
     $output = & cmd.exe /c $commandLine 2>&1
     if ($LASTEXITCODE -ne 0) {
         $output | Write-Host
+        if ("$output" -match "Access denied for user 'root'") {
+            Warn 'Root MySQL memakai password. Jalankan ulang dengan: .\setup-xampp.ps1 -DbRootPassword "password-anda"'
+        }
         Fail "Perintah MySQL gagal (exit code $LASTEXITCODE)."
     }
 }
@@ -242,6 +255,9 @@ $grantSql = @'
 CREATE DATABASE IF NOT EXISTS sippses CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'sippses'@'localhost' IDENTIFIED BY 'sippses';
 CREATE USER IF NOT EXISTS 'sippses'@'127.0.0.1' IDENTIFIED BY 'sippses';
+-- Paksa password sesuai config.php, juga jika user sudah ada dari setup sebelumnya.
+ALTER USER 'sippses'@'localhost' IDENTIFIED BY 'sippses';
+ALTER USER 'sippses'@'127.0.0.1' IDENTIFIED BY 'sippses';
 GRANT ALL PRIVILEGES ON sippses.* TO 'sippses'@'localhost';
 GRANT ALL PRIVILEGES ON sippses.* TO 'sippses'@'127.0.0.1';
 FLUSH PRIVILEGES;
@@ -249,6 +265,26 @@ FLUSH PRIVILEGES;
 $grantFile = Join-Path $env:TEMP 'sippes_setup_users.sql'
 Set-Content -Path $grantFile -Value $grantSql -Encoding ASCII
 Invoke-MySql -SqlFile $grantFile
+Okay 'User MySQL sippses siap'
+
+$verifySql = @'
+<?php
+try {
+    $pdo = new PDO('mysql:host=127.0.0.1;dbname=sippses;charset=utf8mb4', 'sippses', 'sippses', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    echo "OK\n";
+} catch (PDOException $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+}
+'@
+$verifyFile = Join-Path $env:TEMP 'sippes_db_check.php'
+Write-Utf8NoBom $verifyFile $verifySql
+$verifyOutput = & $phpExe $verifyFile 2>&1
+if ($LASTEXITCODE -ne 0) {
+    $verifyOutput | Write-Host
+    Fail 'Koneksi dengan user sippses masih gagal. Periksa user/password MySQL.'
+}
+Okay 'Koneksi PHP -> MySQL berhasil'
 
 Invoke-MySql -Database 'sippses' -SqlFile (Join-Path $ProjectRoot 'database\init.sql')
 Okay 'Skema database termuat'
@@ -264,7 +300,6 @@ if ("$columnCount".Trim() -eq '0') {
 }
 
 Info 'Menjalankan seed...'
-$phpExe = Join-Path $XamppPath 'php\php.exe'
 Push-Location $ProjectRoot
 try { & $phpExe scripts\seed.php --demo 2>&1 } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { Fail 'Seed gagal. Cek pesan error di atas.' }
