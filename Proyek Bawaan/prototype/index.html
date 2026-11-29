@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototipe UI/UX — Sistem SNBP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --primary:#2c3e50; --primary-dark:#1f2d3d; --accent:#6c5ce7;
+      --success:#27ae60; --danger:#e74c3c; --warning:#f39c12; --info:#3498db;
+      --bg:#f4f4f4; --surface:#fff; --muted:#7f8c8d; --border:#e1e5ea;
+    }
+    *{box-sizing:border-box}
+    body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--primary);font-size:14px}
+    .btn{height:38px;border-radius:6px;font-size:14px;font-weight:500}
+    .btn-primary{--bs-btn-bg:var(--primary);--bs-btn-border-color:var(--primary);--bs-btn-hover-bg:var(--primary-dark);--bs-btn-hover-border-color:var(--primary-dark)}
+    .btn-accent{background:var(--accent);border:1px solid var(--accent);color:#fff}
+    .btn-accent:hover{background:#5b4bd6;border-color:#5b4bd6;color:#fff}
+    .btn-danger{--bs-btn-bg:var(--danger);--bs-btn-border-color:var(--danger)}
+    .card{border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 3px rgba(44,62,80,.08)}
+    .card-header{background:#fff;border-bottom:1px solid var(--border);font-weight:600;padding:14px 20px}
+    .form-control,.form-select{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
+    .form-control:focus,.form-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.18)}
+    .form-label{font-size:13px;font-weight:600;margin-bottom:6px}
+    .form-text{font-size:12px;color:var(--muted)}
+    .text-muted2{color:var(--muted)}
+    h1.page-title{font-size:24px;font-weight:700;margin:0}
+    .breadcrumb{font-size:13px;margin-bottom:12px}
+    .breadcrumb a{color:var(--muted);text-decoration:none}
+
+    /* Login */
+    #loginView{min-height:100vh;background:linear-gradient(135deg,#eef1f7 0%,#dcd6f7 100%);display:flex;align-items:center;justify-content:center;padding:24px}
+    .login-card{width:100%;max-width:400px;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(44,62,80,.16);padding:32px}
+    .login-logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px}
+
+    /* App shell */
+    .app-header{position:fixed;top:0;left:0;right:0;height:60px;background:var(--primary);color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;z-index:1030}
+    .app-header .brand{font-weight:700;font-size:17px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px}
+    .app-header .brand i{color:#b9aaff}
+    .app-header .user{font-size:13px;color:#dfe6ee}
+    .app-header .btn-link{color:#fff;text-decoration:none;font-size:13px}
+    .sidebar{position:fixed;top:60px;bottom:0;left:0;width:240px;background:var(--primary);padding:12px 0;z-index:1020;overflow-y:auto}
+    .nav-side{list-style:none;margin:0;padding:0}
+    .nav-side li a{display:flex;align-items:center;gap:12px;color:#cbd5e1;text-decoration:none;padding:12px 20px;font-size:14px;border-left:3px solid transparent}
+    .nav-side li a:hover{background:rgba(255,255,255,.06);color:#fff}
+    .nav-side li a.active{background:rgba(108,92,231,.20);color:#fff;border-left-color:var(--accent);font-weight:600}
+    .nav-side li a i{font-size:17px;width:20px;text-align:center}
+    .nav-section{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa0b4;padding:16px 20px 6px}
+    .app-main{margin-left:240px;margin-top:60px;padding:24px;min-height:calc(100vh - 60px)}
+    .content-wrap{max-width:1200px;margin:0 auto}
+
+    /* Components */
+    .stat-card{padding:18px 20px;height:100%}
+    .stat-card .stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+    .stat-card .stat-value{font-size:32px;font-weight:700;line-height:1.1;margin-top:10px}
+    .stat-card .stat-label{font-size:12px;color:var(--muted)}
+    .quick-link{display:flex;align-items:center;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:8px;background:#fff;text-decoration:none;color:var(--primary);font-weight:600;transition:.15s}
+    .quick-link:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(44,62,80,.10);color:var(--accent);border-color:#cfc7f5}
+    .quick-link i{font-size:20px;color:var(--accent)}
+    .badge-status{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+    .badge-layak{background:#eafaf1;color:var(--success)}
+    .badge-tidak{background:#fdedec;color:var(--danger)}
+    .table>thead th{background:#f8f9fa;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+    .table>tbody td{vertical-align:middle}
+    .table-hover>tbody tr:hover{background:#f6f8fa}
+    .num{text-align:right;font-variant-numeric:tabular-nums}
+    .preview-box{background:#f8f7ff;border:1px solid #e4dfff;border-radius:8px;padding:16px}
+    .preview-score{font-size:28px;font-weight:700;color:var(--accent)}
+    .total-indicator{font-weight:700}
+    .total-indicator.valid{color:var(--success)}
+    .total-indicator.invalid{color:var(--danger)}
+    .empty-state{text-align:center;padding:48px 16px;color:var(--muted)}
+    .empty-state i{font-size:40px;color:#cfd6dd}
+    .toast-container{position:fixed;top:74px;right:20px;z-index:1090}
+    .skip-link{position:absolute;left:-9999px;top:0;background:#fff;color:var(--primary);padding:8px 12px;z-index:1100}
+    .skip-link:focus{left:8px;top:8px}
+
+    @media (max-width:991.98px){
+      .sidebar{display:none}
+      .app-main{margin-left:0;padding:16px}
+      .app-header{padding:0 14px}
+    }
+    @media (max-width:599.98px){
+      .app-main{padding:14px}
+      .stat-card .stat-value{font-size:26px}
+      .btn{height:44px}
+      .form-control,.form-select{height:44px}
+      .modal-dialog{margin:8px;max-width:calc(100% - 16px)}
+      .table-card{display:none}
+      .mobile-cards{display:block !important}
+      .detail-grid{grid-template-columns:1fr !important}
+    }
+    @media (min-width:600px){.mobile-cards{display:none !important}}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+  </style>
+</head>
+<body>
+<a href="#mainContent" class="skip-link">Lewati ke konten</a>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginView">
+  <div class="login-card">
+    <div class="login-logo"><i class="bi bi-mortarboard-fill"></i></div>
+    <div class="text-center mb-4">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:4px">Sistem SNBP</h2>
+      <div class="text-muted2" style="font-size:13px">Peneringkatan & Penetapan Siswa Eligible</div>
+    </div>
+    <div id="loginError" class="alert alert-danger py-2 small d-none" role="alert">
+      <i class="bi bi-exclamation-circle me-1"></i> Username atau password salah.
+    </div>
+    <form id="loginForm">
+      <div class="mb-3">
+        <label for="loginUsername" class="form-label">Username</label>
+        <input type="text" class="form-control" id="loginUsername" placeholder="Masukkan username" autocomplete="username" required>
+      </div>
+      <div class="mb-4">
+        <label for="loginPassword" class="form-label">Password</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="loginPassword" placeholder="Masukkan password" autocomplete="current-password" required>
+          <button class="btn btn-outline-secondary" type="button" id="togglePassword" style="height:38px;border-color:var(--border)" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-2"></i>Masuk</button>
+    </form>
+    <div class="text-center text-muted2 mt-3" style="font-size:12px">Demo: gunakan username <b>admin</b> atau <b>guru</b>, password bebas.</div>
+    <div class="text-center text-muted2 mt-3" style="font-size:12px">© 2026 Sistem Informasi SNBP</div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="d-none">
+  <header class="app-header">
+    <button class="btn btn-link d-lg-none p-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Buka menu"><i class="bi bi-list fs-4"></i></button>
+    <a href="#" class="brand" id="brandHome"><i class="bi bi-mortarboard-fill"></i> Sistem SNBP</a>
+    <div class="ms-auto d-flex align-items-center gap-3">
+      <span class="user d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><span id="headerUser">Admin</span></span>
+      <button class="btn btn-sm btn-outline-light" id="logoutBtn" style="height:32px"><i class="bi bi-box-arrow-right me-1"></i>Keluar</button>
+    </div>
+  </header>
+
+  <nav class="sidebar d-none d-lg-block" aria-label="Navigasi utama"><div id="desktopNav"></div></nav>
+
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel" style="width:260px">
+    <div class="offcanvas-header" style="background:var(--primary);color:#fff">
+      <h5 class="offcanvas-title" id="mobileSidebarLabel"><i class="bi bi-mortarboard-fill me-2"></i>Sistem SNBP</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+    </div>
+    <div class="offcanvas-body p-0" style="background:var(--primary)"><div id="mobileNav"></div></div>
+  </div>
+
+  <main class="app-main" id="mainContent"><div class="content-wrap" id="pageContent"></div></main>
+</div>
+
+<!-- ============ MODALS & TOAST ============ -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="detailModalLabel">Detail Perhitungan</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tutup</button></div>
+  </div></div>
+</div>
+
+<div class="modal fade" id="criteriaModal" tabindex="-1" aria-labelledby="criteriaModalLabel">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="criteriaModalLabel">Tambah Kriteria</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+    <form id="criteriaForm">
+      <div class="modal-body">
+        <div class="mb-3"><label for="newCriteriaName" class="form-label">Nama Kriteria</label><input type="text" class="form-control" id="newCriteriaName" required></div>
+        <div class="mb-3"><label for="newCriteriaWeight" class="form-label">Bobot (0,00 – 1,00)</label><input type="number" class="form-control" id="newCriteriaWeight" min="0" max="1" step="0.05" required></div>
+        <div class="form-text">Pastikan total seluruh bobot tetap 1,00.</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
+    </form>
+  </div></div>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ================= STATE & DATA DUMMY ================= */
+const state = {
+  user:'admin', role:'admin', page:'dashboard',
+  criteria:[{id:1,nama:'Nilai Ujian',bobot:0.60},{id:2,nama:'Nilai Raport',bobot:0.40}],
+  students:[], rankPage:1, search:'', filter:'Semua', selected:new Set(), reportRows:[]
+};
+const names = ['Siti Aisyah','Budi Pratama','Rina Sari','Andi Saputra','Dewi Anggraini','Rizky Ramadhan','Nabila Putri','Fajar Hidayat','Maya Sari','Ayunda Pratiwi','Bima Setiawan','Citra Dewi','Dimas Aditya','Eka Pertiwi','Fitriani','Gilang Pratama','Hana Safitri','Indra Kusuma','Jihan Aurelia','Kirana Putri','Lukman Hakim','Nadia Ulfa','Oki Firmansyah','Putri Maharani','Reza Alfarizi'];
+for(let i=0;i<25;i++){
+  const ujian = 55 + ((i*7)%45);
+  const raport = 58 + ((i*11)%42);
+  const total = Math.round((ujian*0.6 + raport*0.4)*100)/100;
+  state.students.push({
+    id:i+1, nisn:String(1234567890+i), nama:names[i],
+    nilai_ujian:ujian, nilai_raport:raport, total_skor:total,
+    status_eligible:total>=70, created_at:'2026-11-'+String(1+(i%28)).padStart(2,'0')+' 09:41:00'
+  });
+}
+const getBobot = name => (state.criteria.find(c=>c.nama.toLowerCase().includes(name.toLowerCase()))?.bobot ?? 0);
+const num = v => Number(v||0).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const badge = ok => ok ? '<span class="badge-status badge-layak"><i class="bi bi-check-circle-fill"></i> Layak</span>' : '<span class="badge-status badge-tidak"><i class="bi bi-x-circle-fill"></i> Tidak Layak</span>';
+const hitung = (u,r) => { const t = Math.round((u*getBobot('ujian') + r*getBobot('raport'))*100)/100; return {total_skor:t, status_eligible:t>=70}; };
+const today = () => new Date().toISOString().slice(0,10)+' '+new Date().toTimeString().slice(0,8);
+
+/* ================= NAV ================= */
+const menuItems = () => {
+  const items = [
+    {id:'dashboard',label:'Dashboard',icon:'bi-grid-1x2'},
+    {id:'input',label:'Input Data',icon:'bi-person-plus'},
+    {id:'criteria',label:'Kelola Kriteria',icon:'bi-sliders'},
+    {id:'ranking',label:'Ranking',icon:'bi-trophy'},
+    {id:'reports',label:'Laporan',icon:'bi-file-earmark-bar-graph'}
+  ];
+  return state.role==='admin' ? items : items.filter(x=>x.id!=='criteria');
+};
+function renderNav(){
+  const html = '<div class="nav-section">Menu Utama</div><ul class="nav-side">' + menuItems().map(m=>
+    `<li><a href="#" class="${state.page===m.id?'active':''}" data-page="${m.id}"><i class="bi ${m.icon}"></i>${m.label}</a></li>`
+  ).join('') + '</ul>';
+  document.getElementById('desktopNav').innerHTML = html;
+  document.getElementById('mobileNav').innerHTML = html;
+  document.querySelectorAll('[data-page]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.page);var off=document.getElementById('mobileSidebar');if(off.classList.contains('show'))bootstrap.Offcanvas.getInstance(off).hide();}));
+}
+function go(page){
+  if(page==='criteria' && state.role!=='admin'){ toast('Akses ditolak. Hanya admin yang dapat mengubah kriteria.','warning'); page='dashboard'; }
+  state.page=page; renderNav();
+  const views={dashboard:viewDashboard,input:viewInput,criteria:viewCriteria,ranking:viewRanking,reports:viewReports};
+  document.getElementById('pageContent').innerHTML=views[page]();
+  const init={dashboard:initDashboard,input:initInput,criteria:initCriteria,ranking:initRanking,reports:initReports};
+  if(init[page]) init[page]();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const title = (t,sub) => `<h1 class="page-title">${t}</h1>${sub?`<div class="text-muted2 mt-1" style="font-size:13px">${sub}</div>`:''}`;
+const crumb = current => `<nav class="breadcrumb"><a href="#" data-page="dashboard">Dashboard</a><span class="breadcrumb-item active">/ ${current}</span></nav>`;
+
+/* ================= DASHBOARD ================= */
+function viewDashboard(){
+  const total=state.students.length;
+  const avg=total?num(state.students.reduce((s,x)=>s+x.total_skor,0)/total):'0,00';
+  const eligible=state.students.filter(s=>s.status_eligible).length;
+  const todayCount=state.students.filter(s=>s.created_at.slice(0,10)===today().slice(0,10)).length;
+  const top=[...state.students].sort((a,b)=>b.total_skor-a.total_skor).slice(0,5);
+  return `${crumb('Dashboard')}${title(`Selamat datang, ${state.user} 👋`,'Ringkasan sistem peneringkatan siswa eligible SNBP')}
+  <div class="row g-3 mt-3">
+    ${[
+      ['Total Siswa',total,'bi-people','#e8f0fb','#3498db'],
+      ['Rata-rata Skor',avg,'bi-graph-up','#eafaf1','#27ae60'],
+      ['Siswa Eligible',eligible,'bi-patch-check','#f3edff','#6c5ce7'],
+      ['Proses Hari Ini',todayCount,'bi-activity','#fef5e7','#f39c12']
+    ].map(([label,val,icon,bg,color])=>`<div class="col-12 col-sm-6 col-lg-3"><div class="card stat-card"><div class="d-flex justify-content-between align-items-start"><div class="stat-label">${label}</div><div class="stat-icon" style="background:${bg};color:${color}"><i class="bi ${icon}"></i></div></div><div class="stat-value">${val}</div></div></div>`).join('')}
+  </div>
+  <div class="row g-3 mt-1">
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header">Akses Cepat</div><div class="card-body d-grid gap-2">
+      <a href="#" class="quick-link" data-page="input"><i class="bi bi-person-plus"></i><span>Input Data Siswa Baru</span><i class="bi bi-arrow-right ms-auto"></i></a>
+      <a href="#" class="quick-link" data-page="ranking"><i class="bi bi-trophy"></i><span>Lihat Ranking Hari Ini</span><i class="bi bi-arrow-right ms-auto"></i></a>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span>Ranking Teratas</span><a href="#" data-page="ranking" style="font-size:12px;color:var(--accent);text-decoration:none">Lihat semua →</a></div>
+      <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>No</th><th>Nama</th><th class="num">Skor</th><th>Status</th></tr></thead><tbody>
+      ${top.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.nama)}</td><td class="num">${num(s.total_skor)}</td><td>${badge(s.status_eligible)}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div></div>
+  </div>`;
+}
+function initDashboard(){ document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();go(el.dataset.page);})); }
+
+/* ================= INPUT ================= */
+function viewInput(){
+  const bu=getBobot('ujian'), br=getBobot('raport');
+  return `${crumb('Input Data Siswa')}${title('Input Data Siswa','Masukkan nilai siswa untuk dihitung dan disimpan')}
+  <div class="row g-3 mt-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">Form Data Siswa</div><div class="card-body">
+      <form id="studentForm" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label" for="fNisn">NISN <span class="text-danger">*</span></label><input class="form-control" id="fNisn" inputmode="numeric" placeholder="1234567890" required><div class="form-text" id="errNisn">16 digit angka, harus unik.</div></div>
+          <div class="col-md-6"><label class="form-label" for="fNama">Nama Siswa <span class="text-danger">*</span></label><input class="form-control" id="fNama" placeholder="Nama lengkap siswa" required><div class="form-text" id="errNama">Sesuai ijazah.</div></div>
+          <div class="col-md-6"><label class="form-label" for="fUjian">Nilai Ujian <span class="text-danger">*</span></label><input type="number" class="form-control" id="fUjian" min="0" max="100" step="0.01" placeholder="0 – 100" required><div class="form-text" id="errUjian">Rentang nilai 0–100.</div></div>
+          <div class="col-md-6"><label class="form-label" for="fRaport">Nilai Raport <span class="text-danger">*</span></label><input type="number" class="form-control" id="fRaport" min="0" max="100" step="0.01" placeholder="0 – 100" required><div class="form-text" id="errRaport">Rentang nilai 0–100.</div></div>
+        </div>
+        <div class="alert alert-info py-2 mt-3 small mb-0"><i class="bi bi-info-circle me-1"></i> Bobot saat ini: Ujian <b>${num(bu)}</b> · Raport <b>${num(br)}</b> (dari Kelola Kriteria).</div>
+        <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-outline-secondary" data-page="dashboard">Batal</button><button type="submit" class="btn btn-primary" id="submitStudent"><i class="bi bi-calculator me-1"></i>Hitung & Simpan</button></div>
+      </form>
+    </div></div></div>
+    <div class="col-lg-4"><div class="preview-box h-100">
+      <div class="fw-semibold mb-2"><i class="bi bi-clipboard-data me-1"></i> Pratinjau Perhitungan</div>
+      <div class="text-muted2" style="font-size:12px">Skor = (Ujian × ${num(bu)}) + (Raport × ${num(br)})</div>
+      <hr style="border-color:#ddd7f7">
+      <div class="text-muted2" style="font-size:12px">ESTIMASI SKOR</div>
+      <div class="preview-score" id="previewScore">--,--</div>
+      <div class="mt-2" id="previewStatus"><span class="text-muted2" style="font-size:12px">Status: —</span></div>
+      <div class="form-text mt-3"><i class="bi bi-info-circle me-1"></i> Pratinjau memakai bobot saat ini. Hasil final dihitung oleh Python engine.</div>
+    </div></div>
+  </div>`;
+}
+function initInput(){
+  document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();go(el.dataset.page);}));
+  const upd=()=>{
+    const u=parseFloat(document.getElementById('fUjian').value), r=parseFloat(document.getElementById('fRaport').value);
+    if(isNaN(u)||isNaN(r)){document.getElementById('previewScore').textContent='--,--';document.getElementById('previewStatus').innerHTML='<span class="text-muted2" style="font-size:12px">Status: —</span>';return;}
+    const h=hitung(u,r);
+    document.getElementById('previewScore').textContent=num(h.total_skor);
+    document.getElementById('previewStatus').innerHTML='Status: '+badge(h.status_eligible);
+  };
+  ['fUjian','fRaport'].forEach(id=>document.getElementById(id).addEventListener('input',upd));
+  document.getElementById('studentForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const nisn=document.getElementById('fNisn').value.trim(), nama=document.getElementById('fNama').value.trim();
+    const u=parseFloat(document.getElementById('fUjian').value), r=parseFloat(document.getElementById('fRaport').value);
+    let ok=true;
+    const setErr=(id,msg)=>{const el=document.getElementById(id);el.textContent=msg;el.classList.toggle('text-danger',!!msg);if(msg)ok=false;};
+    setErr('errNisn', !/^\d{10,16}$/.test(nisn)?'NISN harus 10–16 digit angka.':(state.students.some(s=>s.nisn===nisn)?'NISN sudah terdaftar.':''));
+    setErr('errNama', nama.length<3?'Nama minimal 3 karakter.':'');
+    setErr('errUjian', isNaN(u)||u<0||u>100?'Nilai harus antara 0–100.':'');
+    setErr('errRaport', isNaN(r)||r<0||r>100?'Nilai harus antara 0–100.':'');
+    if(!ok){toast('Periksa kembali field yang ditandai.','danger');return;}
+    const h=hitung(u,r);
+    state.students.unshift({id:Date.now(),nisn,nama,nilai_ujian:u,nilai_raport:r,...h,created_at:today()});
+    const btn=document.getElementById('submitStudent'); btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Menghitung…';
+    setTimeout(()=>{toast('Data siswa berhasil disimpan.','success');state.rankPage=1;go('ranking');},650);
+  });
+}
+
+/* ================= CRITERIA ================= */
+function viewCriteria(){
+  return `${crumb('Kelola Kriteria')}${title('Kelola Kriteria','Atur bobot yang dipakai engine perhitungan')}
+  <div class="card mt-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Daftar Kriteria</span><button class="btn btn-accent btn-sm" id="addCriteriaBtn"><i class="bi bi-plus-lg me-1"></i>Tambah Kriteria</button></div>
+    <div class="table-responsive"><table class="table table-hover mb-0" id="criteriaTable"><thead><tr><th style="width:60px">No</th><th>Nama Kriteria</th><th style="width:180px">Bobot</th><th style="width:140px">Aksi</th></tr></thead><tbody>
+      ${state.criteria.map((c,i)=>`<tr data-id="${c.id}"><td>${i+1}</td><td>${esc(c.nama)}</td><td><input type="number" class="form-control bobot-input" min="0" max="1" step="0.05" value="${c.bobot}" style="width:120px" aria-label="Bobot ${esc(c.nama)}"></td><td><button class="btn btn-sm btn-outline-danger delete-criteria" title="Hapus"><i class="bi bi-trash"></i></button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="card-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>Total Bobot: <span class="total-indicator" id="totalBobot">1,00</span> <span id="validLabel" class="ms-1"></span><div class="form-text">Perubahan berlaku untuk perhitungan berikutnya.</div></div>
+      <button class="btn btn-primary" id="saveCriteria" disabled><i class="bi bi-check2-circle me-1"></i>Simpan Semua Perubahan</button>
+    </div>
+  </div>`;
+}
+function initCriteria(){
+  const totalEl=document.getElementById('totalBobot'), label=document.getElementById('validLabel'), save=document.getElementById('saveCriteria');
+  const check=()=>{
+    const total=[...document.querySelectorAll('.bobot-input')].reduce((s,i)=>s+(parseFloat(i.value)||0),0);
+    totalEl.textContent=num(total);
+    const valid=Math.abs(total-1)<0.001;
+    totalEl.className='total-indicator '+(valid?'valid':'invalid');
+    label.innerHTML=valid?'<i class="bi bi-check-circle-fill text-success"></i> Valid':'<i class="bi bi-exclamation-circle-fill text-danger"></i> Total harus 1,00';
+    save.disabled=valid ? [...document.querySelectorAll('.bobot-input')].every(i=>parseFloat(i.value)===parseFloat(i.dataset.orig||i.value)) : true;
+  };
+  document.querySelectorAll('.bobot-input').forEach(i=>{i.dataset.orig=i.value;i.addEventListener('input',check);});
+  check();
+  save.addEventListener('click',()=>{
+    document.querySelectorAll('#criteriaTable tbody tr').forEach(tr=>{
+      const c=state.criteria.find(x=>x.id==tr.dataset.id); if(c)c.bobot=parseFloat(tr.querySelector('.bobot-input').value);
+    });
+    toast('Bobot kriteria berhasil disimpan.','success');go('criteria');
+  });
+  document.getElementById('addCriteriaBtn').addEventListener('click',()=>new bootstrap.Modal(document.getElementById('criteriaModal')).show());
+  document.querySelectorAll('.delete-criteria').forEach(btn=>btn.addEventListener('click',()=>{
+    const id=btn.closest('tr').dataset.id, c=state.criteria.find(x=>x.id==id);
+    if(confirm(`Hapus kriteria "${c.nama}"?`)){state.criteria=state.criteria.filter(x=>x.id!=id);toast('Kriteria dihapus.','warning');go('criteria');}
+  }));
+}
+document.getElementById('criteriaForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const nama=document.getElementById('newCriteriaName').value.trim(), bobot=parseFloat(document.getElementById('newCriteriaWeight').value);
+  if(!nama||isNaN(bobot)||bobot<0||bobot>1){toast('Nama dan bobot wajib diisi (0–1).','danger');return;}
+  state.criteria.push({id:Date.now(),nama,bobot});
+  bootstrap.Modal.getInstance(document.getElementById('criteriaModal')).hide();
+  e.target.reset();toast('Kriteria ditambahkan. Sesuaikan total bobot menjadi 1,00.','info');go('criteria');
+});
+
+/* ================= RANKING ================= */
+function filteredStudents(){
+  const q=state.search.toLowerCase();
+  return state.students.filter(s=>(s.nisn.toLowerCase().includes(q)||s.nama.toLowerCase().includes(q)) && (state.filter==='Semua'||(state.filter==='Layak'?s.status_eligible:!s.status_eligible))).sort((a,b)=>b.total_skor-a.total_skor);
+}
+function viewRanking(){
+  return `${crumb('Ranking & Hasil')}${title('Ranking & Hasil','Data diurutkan dari total skor tertinggi')}
+  <div class="card mt-3"><div class="card-body">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-4"><input type="search" class="form-control" id="searchSiswa" placeholder="🔍 Cari NISN / nama siswa" value="${esc(state.search)}"></div>
+      <div class="col-md-3"><select class="form-select" id="filterStatus"><option ${state.filter==='Semua'?'selected':''}>Semua</option><option ${state.filter==='Layak'?'selected':''}>Layak</option><option ${state.filter==='Tidak Layak'?'selected':''}>Tidak Layak</option></select></div>
+      <div class="col-md-5 text-md-end"><button class="btn btn-outline-secondary" id="exportBtn"><i class="bi bi-download me-1"></i>Export CSV</button></div>
+    </div>
+    <div class="form-text mt-2"><i class="bi bi-info-circle me-1"></i> Bobot aktif: Ujian ${num(getBobot('ujian'))} · Raport ${num(getBobot('raport'))} · Ambang layak 70,00</div>
+  </div>
+  <div id="rankingArea"></div></div>`;
+}
+function initRanking(){
+  document.getElementById('searchSiswa').addEventListener('input',e=>{state.search=e.target.value;state.rankPage=1;renderRankingArea();});
+  document.getElementById('filterStatus').addEventListener('change',e=>{state.filter=e.target.value;state.rankPage=1;renderRankingArea();});
+  document.getElementById('exportBtn').addEventListener('click',exportCSV);
+  renderRankingArea();
+}
+function renderRankingArea(){
+  const list=filteredStudents(), per=20, pages=Math.max(1,Math.ceil(list.length/per));
+  if(state.rankPage>pages)state.rankPage=pages;
+  const rows=list.slice((state.rankPage-1)*per,state.rankPage*per);
+  const area=document.getElementById('rankingArea');
+  if(!list.length){area.innerHTML='<div class="empty-state"><i class="bi bi-inbox"></i><div class="mt-2">Tidak ada data yang cocok.</div><button class="btn btn-accent btn-sm mt-3" data-page="input">Input Data Siswa</button></div>';area.querySelector('[data-page]').addEventListener('click',()=>go('input'));return;}
+  const pagination=Array.from({length:pages},(_,i)=>`<button class="btn btn-sm ${state.rankPage===i+1?'btn-primary':'btn-outline-secondary'}" data-pg="${i+1}" style="width:34px;height:32px">${i+1}</button>`).join('');
+  area.innerHTML=`
+    <div class="table-responsive table-card"><table class="table table-hover mb-0"><thead><tr>
+      <th style="width:44px"><input type="checkbox" id="checkAll" aria-label="Pilih semua"></th><th>No</th><th>NISN</th><th>Nama</th><th class="num">Total Skor</th><th>Status Eligible</th><th style="width:90px">Aksi</th>
+    </tr></thead><tbody>${rows.map((s,i)=>`<tr><td><input type="checkbox" class="row-check" value="${s.id}" ${state.selected.has(s.id)?'checked':''}></td><td>${(state.rankPage-1)*per+i+1}</td><td>${esc(s.nisn)}</td><td>${esc(s.nama)}</td><td class="num">${num(s.total_skor)}</td><td>${badge(s.status_eligible)}</td><td><button class="btn btn-sm btn-outline-primary detail-btn" data-id="${s.id}">Detail</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="mobile-cards p-3">${rows.map((s,i)=>`<div class="card mb-2 p-3"><div class="d-flex justify-content-between"><div><b>${(state.rankPage-1)*per+i+1}. ${esc(s.nama)}</b><div class="text-muted2" style="font-size:12px">NISN ${esc(s.nisn)}</div></div><div>${badge(s.status_eligible)}</div></div><div class="d-flex justify-content-between align-items-center mt-2"><span>Skor <b>${num(s.total_skor)}</b></span><button class="btn btn-sm btn-outline-primary detail-btn" data-id="${s.id}">Detail →</button></div></div>`).join('')}</div>
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="text-muted2" style="font-size:12px">Menampilkan ${(state.rankPage-1)*per+1}–${Math.min(state.rankPage*per,list.length)} dari ${list.length} siswa</span>
+      <div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" id="prevPage" ${state.rankPage===1?'disabled':''}>«</button>${pagination}<button class="btn btn-sm btn-outline-secondary" id="nextPage" ${state.rankPage===pages?'disabled':''}>»</button></div>
+    </div>`;
+  area.querySelectorAll('.detail-btn').forEach(b=>b.addEventListener('click',()=>showDetail(b.dataset.id)));
+  area.querySelectorAll('.row-check').forEach(c=>c.addEventListener('change',()=>c.checked?state.selected.add(+c.value):state.selected.delete(+c.value)));
+  area.querySelector('#checkAll').addEventListener('change',e=>{rows.forEach(s=>e.target.checked?state.selected.add(s.id):state.selected.delete(s.id));renderRankingArea();});
+  area.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{state.rankPage=+b.dataset.pg;renderRankingArea();}));
+  area.querySelector('#prevPage').addEventListener('click',()=>{state.rankPage--;renderRankingArea();});
+  area.querySelector('#nextPage').addEventListener('click',()=>{state.rankPage++;renderRankingArea();});
+}
+function showDetail(id){
+  const s=state.students.find(x=>x.id==id); if(!s)return;
+  document.getElementById('detailModalLabel').textContent='Detail Perhitungan — '+s.nama;
+  document.getElementById('detailBody').innerHTML=`
+    <div class="detail-grid">
+      <div><div class="text-muted2" style="font-size:12px">NISN</div><div class="fw-semibold">${esc(s.nisn)}</div></div>
+      <div><div class="text-muted2" style="font-size:12px">Waktu Hitung</div><div class="fw-semibold">${esc(s.created_at)}</div></div>
+      <div><div class="text-muted2" style="font-size:12px">Nilai Ujian (bobot ${num(getBobot('ujian'))})</div><div class="fw-semibold">${num(s.nilai_ujian)}</div></div>
+      <div><div class="text-muted2" style="font-size:12px">Nilai Raport (bobot ${num(getBobot('raport'))})</div><div class="fw-semibold">${num(s.nilai_raport)}</div></div>
+    </div>
+    <hr>
+    <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted2" style="font-size:12px">TOTAL SKOR</div><div style="font-size:26px;font-weight:700">${num(s.total_skor)}</div></div><div>${badge(s.status_eligible)}</div></div>
+    <hr>
+    <div class="text-muted2 mb-1" style="font-size:12px">INPUT DATA (JSON — calculation_logs.input_data)</div>
+    <pre class="bg-light p-2 rounded small mb-0">${esc(JSON.stringify({nisn:s.nisn,nama:s.nama,nilai_ujian:s.nilai_ujian,nilai_raport:s.nilai_raport,bobot_ujian:getBobot('ujian'),bobot_raport:getBobot('raport')},null,2))}</pre>`;
+  new bootstrap.Modal(document.getElementById('detailModal')).show();
+}
+function exportCSV(){
+  const list=state.selected.size?filteredStudents().filter(s=>state.selected.has(s.id)):filteredStudents();
+  if(!list.length){toast('Tidak ada data untuk diekspor.','warning');return;}
+  const head=['No','NISN','Nama','Total Skor','Status Eligible'];
+  const body=list.map((s,i)=>[i+1,s.nisn,s.nama,num(s.total_skor).replace(',','.'),s.status_eligible?'Layak':'Tidak Layak']);
+  const csv='\uFEFF'+[head,...body].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='ranking-snbp.csv';a.click();URL.revokeObjectURL(a.href);
+  toast(`${list.length} data berhasil diekspor ke CSV.`,'success');
+}
+
+/* ================= REPORTS ================= */
+function viewReports(){
+  const d0='2026-11-01', d1='2026-11-28';
+  return `${crumb('Laporan')}${title('Laporan','Ringkasan hasil perhitungan berdasarkan periode')}
+  <div class="card mt-3"><div class="card-body"><div class="row g-2 align-items-end">
+    <div class="col-auto"><label class="form-label" for="dateFrom">Dari</label><input type="date" class="form-control" id="dateFrom" value="${d0}"></div>
+    <div class="col-auto"><label class="form-label" for="dateTo">Sampai</label><input type="date" class="form-control" id="dateTo" value="${d1}"></div>
+    <div class="col-auto"><button class="btn btn-primary" id="applyReport"><i class="bi bi-funnel me-1"></i>Terapkan</button></div>
+  </div></div></div>
+  <div id="reportArea" class="mt-3"></div>`;
+}
+function initReports(){ renderReport(); document.getElementById('applyReport').addEventListener('click',renderReport); }
+function renderReport(){
+  const a=document.getElementById('dateFrom').value, b=document.getElementById('dateTo').value;
+  const rows=state.students.filter(s=>s.created_at.slice(0,10)>=a&&s.created_at.slice(0,10)<=b);
+  state.reportRows=rows;
+  const layak=rows.filter(s=>s.status_eligible).length, pct=rows.length?Math.round(layak/rows.length*100):0;
+  const avg=rows.length?num(rows.reduce((s,x)=>s+x.total_skor,0)/rows.length):'0,00';
+  document.getElementById('reportArea').innerHTML=`
+    <div class="row g-3">${[['Total Data',rows.length],['Layak',`${layak} (${pct}%)`],['Tidak Layak',`${rows.length-layak} (${100-pct}%)`],['Rata-rata Skor',avg]].map(([l,v])=>`<div class="col-6 col-lg-3"><div class="card stat-card"><div class="stat-label">${l}</div><div class="stat-value">${v}</div></div></div>`).join('')}</div>
+    <div class="card mt-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Ringkasan per Status</span><button class="btn btn-outline-secondary btn-sm" id="exportReport"><i class="bi bi-download me-1"></i>Unduh Laporan CSV</button></div>
+      <table class="table mb-0"><thead><tr><th>Status</th><th class="num">Jumlah</th><th class="num">Persentase</th></tr></thead><tbody>
+        <tr><td>${badge(true)}</td><td class="num">${layak}</td><td class="num">${pct}%</td></tr>
+        <tr><td>${badge(false)}</td><td class="num">${rows.length-layak}</td><td class="num">${100-pct}%</td></tr>
+      </tbody></table>
+    </div>`;
+  document.getElementById('exportReport').addEventListener('click',()=>{
+    const csv='\uFEFF'+[['No','NISN','Nama','Total Skor','Status','Waktu Hitung'],...state.reportRows.map((s,i)=>[i+1,s.nisn,s.nama,num(s.total_skor).replace(',','.'),s.status_eligible?'Layak':'Tidak Layak',s.created_at])].map(r=>r.map(v=>`"${v}"`).join(',')).join('\r\n');
+    const a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a2.download='laporan-snbp.csv';a2.click();toast('Laporan CSV berhasil diunduh.','success');
+  });
+}
+
+/* ================= AUTH & TOAST ================= */
+function toast(msg,type='info'){
+  const map={success:['text-bg-success','bi-check-circle'],danger:['text-bg-danger','bi-exclamation-circle'],warning:['text-bg-warning','bi-exclamation-triangle'],info:['text-bg-primary','bi-info-circle']};
+  const [cls,icon]=map[type]||map.info;
+  const el=document.createElement('div');
+  el.className=`toast ${cls} border-0`;el.setAttribute('role',type==='danger'?'alert':'status');
+  el.innerHTML=`<div class="toast-body"><i class="bi ${icon} me-2"></i>${esc(msg)}</div>`;
+  document.getElementById('toastContainer').appendChild(el);
+  bootstrap.Toast.getOrCreateInstance(el,{delay:4000}).show();
+  el.addEventListener('hidden.bs.toast',()=>el.remove());
+}
+document.getElementById('togglePassword').addEventListener('click',function(){
+  const p=document.getElementById('loginPassword');const show=p.type==='password';p.type=show?'text':'password';this.innerHTML=`<i class="bi ${show?'bi-eye-slash':'bi-eye'}"></i>`;
+});
+document.getElementById('loginForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const u=document.getElementById('loginUsername').value.trim(), p=document.getElementById('loginPassword').value;
+  if(!u||!p){document.getElementById('loginError').classList.remove('d-none');return;}
+  document.getElementById('loginError').classList.add('d-none');
+  state.user=u;state.role=u.toLowerCase().includes('guru')?'guru':'admin';
+  document.getElementById('headerUser').textContent=state.user+' · '+state.role;
+  document.getElementById('loginView').classList.add('d-none');
+  document.getElementById('appView').classList.remove('d-none');
+  go('dashboard');toast('Selamat datang, '+state.user+'!','success');
+});
+document.getElementById('logoutBtn').addEventListener('click',()=>{
+  document.getElementById('appView').classList.add('d-none');
+  document.getElementById('loginView').classList.remove('d-none');
+  document.getElementById('loginForm').reset();state.page='dashboard';
+});
+document.getElementById('brandHome').addEventListener('click',e=>{e.preventDefault();go('dashboard');});
+</script>
+</body>
+</html>

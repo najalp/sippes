@@ -1,0 +1,2 @@
+# Runtime Python standard library — tidak ada paket pihak ketiga.
+# File ini disediakan agar tooling yang mengharapkan requirements.txt tetap senang.
