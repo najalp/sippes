@@ -85,6 +85,8 @@ Buka <http://localhost/>.
 | GET | `/api/students` | List siswa (`page`, `limit`, `search`, `filter`) |
 | POST | `/api/students` | Tambah siswa (butuh login) |
 | GET | `/api/students/{id}` | Detail siswa |
+| PUT | `/api/students/{id}` | Edit siswa + hitung ulang skor & log |
+| DELETE | `/api/students/{id}` | Hapus siswa (log ikut terhapus) |
 | GET | `/api/criteria` | Bobot kriteria |
 | POST | `/api/criteria` | Update bobot (admin, total harus 1.00) |
 | POST | `/api/calculate` | Hitung skor via Python |

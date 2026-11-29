@@ -11,7 +11,7 @@ use App\Controllers\StudentController;
 use App\Core\Response;
 
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -43,13 +43,20 @@ try {
 
         case 'students':
             $controller = new StudentController();
-            if ($method === 'GET' && $action !== null && ctype_digit($action)) {
+            $hasId = $action !== null && ctype_digit($action);
+            if ($hasId && $method === 'GET') {
                 $controller->show($action);
             }
-            if ($method === 'GET') {
+            if ($hasId && in_array($method, ['PUT', 'PATCH'], true)) {
+                $controller->update($action);
+            }
+            if ($hasId && $method === 'DELETE') {
+                $controller->destroy($action);
+            }
+            if (!$hasId && $method === 'GET') {
                 $controller->index();
             }
-            if ($method === 'POST') {
+            if (!$hasId && $method === 'POST') {
                 $controller->store();
             }
             Response::error('Metode tidak didukung.', 405);

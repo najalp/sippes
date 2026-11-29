@@ -50,6 +50,15 @@
         .empty-state{text-align:center;padding:48px 16px;color:var(--muted)}
         .empty-state i{font-size:40px;color:#cfd6dd}
         .toast-container{position:fixed;top:20px;right:20px;z-index:1090}
+        .table-card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+        .mobile-cards{display:none}
+        .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+        .action-btns{display:flex;gap:5px;flex-wrap:wrap}
+        .action-btns .btn{height:30px;padding:0 8px;font-size:12px}
+        @media (max-width:767.98px){
+            .table-card{display:none}
+            .mobile-cards{display:block}
+        }
         @media (max-width:991.98px){
             .sidebar{display:none}
             .app-main{margin-left:0;padding:16px}
@@ -102,6 +111,91 @@
         </div>
     </div>
 
+    <!-- Detail perhitungan -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailModalLabel">Detail Perhitungan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="detailBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-primary" id="detailEditBtn"><i class="bi bi-pencil me-1"></i>Edit Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form edit siswa -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="editForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editModalLabel">Edit Data Siswa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="editId">
+                        <div id="editError" class="alert alert-danger py-2 small d-none"></div>
+                        <div class="mb-3">
+                            <label for="editNisn" class="form-label">NISN</label>
+                            <input type="text" class="form-control" id="editNisn" inputmode="numeric" pattern="\d{10,16}" maxlength="16" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editNama" class="form-label">Nama Siswa</label>
+                            <input type="text" class="form-control" id="editNama" minlength="3" maxlength="100" required>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="editNilaiUjian" class="form-label">Nilai Ujian</label>
+                                <input type="number" class="form-control" id="editNilaiUjian" min="0" max="100" step="0.01" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="editNilaiRaport" class="form-label">Nilai Raport</label>
+                                <input type="number" class="form-control" id="editNilaiRaport" min="0" max="100" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="preview-box mt-3">
+                            <div class="text-muted2" style="font-size:12px">PREVIEW SKOR (bobot aktif)</div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="preview-score" id="editPreviewScore">0,00</span>
+                                <span id="editPreviewStatus"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary" id="editSubmitBtn"><i class="bi bi-check2 me-1"></i>Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Konfirmasi hapus -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Hapus Data Siswa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">Yakin ingin menghapus data <b id="deleteNama"></b> (<span id="deleteNisn"></span>)? Riwayat perhitungan siswa ini juga akan dihapus.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn"><i class="bi bi-trash me-1"></i>Hapus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
     <script src="/assets/js/bootstrap.bundle.min.js"></script>
     <script>
         // Initialize ranking page
@@ -109,9 +203,41 @@
         let search = '';
         let filter = 'all';
         let selected = new Set();
-        
-        // Load initial ranking data
+        let bobotUjian = 0.6;
+        let bobotRaport = 0.4;
+        let activeStudentId = null;
+
+        // Bobot aktif + data awal
+        loadCriteria();
         loadRankingArea();
+
+        // Preview skor saat form edit diisi
+        ['editNilaiUjian', 'editNilaiRaport'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateEditPreview);
+        });
+
+        document.getElementById('editForm').addEventListener('submit', saveEdit);
+        document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDelete);
+        document.getElementById('detailEditBtn').addEventListener('click', () => {
+            if (activeStudentId) openEdit(activeStudentId);
+        });
+
+        function loadCriteria() {
+            fetch('/api/criteria')
+                .then(r => r.json())
+                .then(data => {
+                    const list = data.criteria || [];
+                    if (list[0]) bobotUjian = Number(list[0].bobot);
+                    if (list[1]) bobotRaport = Number(list[1].bobot);
+                    document.getElementById('bobotUjian').textContent = num(bobotUjian);
+                    document.getElementById('bobotRaport').textContent = num(bobotRaport);
+                })
+                .catch(() => {});
+        }
+
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
         
         // Search input
         document.getElementById('searchSiswa').addEventListener('input', e => {
@@ -153,26 +279,32 @@
                 return;
             }
             
-            // Render table
-            const rows = list.slice((page - 1) * 20, page * 20);
+            // Server sudah melakukan pagination, jadi pakai langsung hasilnya
+            const rows = list;
             let tableHtml = '<div class="table-responsive table-card"><table class="table table-hover mb-0"><thead><tr>';
             tableHtml += '<th style="width:44px"><input type="checkbox" id="checkAll" aria-label="Pilih semua"></th>';
             tableHtml += '<th>No</th><th>NISN</th><th>Nama</th>';
             tableHtml += '<th class="num">Total Skor</th><th>Status Eligible</th>';
-            tableHtml += '<th style="width:90px">Aksi</th></tr></thead><tbody>';
+            tableHtml += '<th style="width:190px">Aksi</th></tr></thead><tbody>';
             
             rows.forEach((s, i) => {
                 const no = (page - 1) * 20 + i + 1;
-                const badgeClass = s.status_eligible === 1 ? 'badge-layak' : 'badge-tidak';
-                const badgeText = s.status_eligible === 1 ? '✓ Layak' : '✕ Tidak Layak';
+                const layak = Number(s.status_eligible) === 1;
+                const badgeClass = layak ? 'badge-layak' : 'badge-tidak';
+                const badgeText = layak ? '✓ Layak' : '✕ Tidak Layak';
+                const id = Number(s.id);
                 tableHtml += '<tr>';
-                tableHtml += '<td><input type="checkbox" class="row-check" value="' + s.id + '" ' + (selected.has(s.id) ? 'checked' : '') + '></td>';
+                tableHtml += '<td><input type="checkbox" class="row-check" value="' + id + '" ' + (selected.has(id) ? 'checked' : '') + '></td>';
                 tableHtml += '<td>' + no + '</td>';
-                tableHtml += '<td>' + s.nisn + '</td>';
-                tableHtml += '<td>' + s.nama + '</td>';
-                tableHtml += '<td class="num">' + s.total_skor.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2}) + '</td>';
+                tableHtml += '<td>' + escapeHtml(s.nisn) + '</td>';
+                tableHtml += '<td>' + escapeHtml(s.nama) + '</td>';
+                tableHtml += '<td class="num">' + num(Number(s.total_skor)) + '</td>';
                 tableHtml += '<td><span class="badge-status ' + badgeClass + '">' + badgeText + '</span></td>';
-                tableHtml += '<td><button class="btn btn-sm btn-outline-primary detail-btn" data-id="' + s.id + '">Detail</button></td>';
+                tableHtml += '<td><div class="action-btns">';
+                tableHtml += '<button class="btn btn-sm btn-outline-primary detail-btn" data-id="' + id + '">Detail</button>';
+                tableHtml += '<button class="btn btn-sm btn-outline-secondary edit-btn" data-id="' + id + '"><i class="bi bi-pencil"></i> Edit</button>';
+                tableHtml += '<button class="btn btn-sm btn-outline-danger delete-btn" data-id="' + id + '" data-nama="' + escapeHtml(s.nama) + '" data-nisn="' + escapeHtml(s.nisn) + '"><i class="bi bi-trash"></i> Hapus</button>';
+                tableHtml += '</div></td>';
                 tableHtml += '</tr>';
             });
             tableHtml += '</tbody></table></div>';
@@ -181,14 +313,20 @@
             let cardsHtml = '<div class="mobile-cards p-3">';
             rows.forEach((s, i) => {
                 const no = (page - 1) * 20 + i + 1;
-                const badgeClass = s.status_eligible === 1 ? 'badge-layak' : 'badge-tidak';
+                const layak = Number(s.status_eligible) === 1;
+                const badgeClass = layak ? 'badge-layak' : 'badge-tidak';
+                const badgeText = layak ? '✓ Layak' : '✕ Tidak Layak';
+                const id = Number(s.id);
                 cardsHtml += '<div class="card mb-2 p-3">';
-                cardsHtml += '<div class="d-flex justify-content-between"><div><b>' + no + '. ' + s.nama + '</b></div><div class="text-muted2" style="font-size:12px">NISN ' + s.nisn + '</div></div>';
-                cardsHtml += '<div><span class="badge-status ' + badgeClass + '"></span></div>';
+                cardsHtml += '<div class="d-flex justify-content-between"><div><b>' + no + '. ' + escapeHtml(s.nama) + '</b></div><div class="text-muted2" style="font-size:12px">NISN ' + escapeHtml(s.nisn) + '</div></div>';
+                cardsHtml += '<div><span class="badge-status ' + badgeClass + '">' + badgeText + '</span></div>';
                 cardsHtml += '<div class="d-flex justify-content-between align-items-center mt-2">';
-                cardsHtml += '<span>Skor <b>' + s.total_skor.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2}) + '</b></span>';
-                cardsHtml += '<button class="btn btn-sm btn-outline-primary detail-btn" data-id="' + s.id + '">Detail →</button>';
-                cardsHtml += '</div></div>';
+                cardsHtml += '<span>Skor <b>' + num(Number(s.total_skor)) + '</b></span>';
+                cardsHtml += '<div class="action-btns">';
+                cardsHtml += '<button class="btn btn-sm btn-outline-primary detail-btn" data-id="' + id + '">Detail</button>';
+                cardsHtml += '<button class="btn btn-sm btn-outline-secondary edit-btn" data-id="' + id + '">Edit</button>';
+                cardsHtml += '<button class="btn btn-sm btn-outline-danger delete-btn" data-id="' + id + '" data-nama="' + escapeHtml(s.nama) + '" data-nisn="' + escapeHtml(s.nisn) + '">Hapus</button>';
+                cardsHtml += '</div></div></div>';
             });
             cardsHtml += '</div>';
             
@@ -231,6 +369,9 @@
             
             // Add event listeners
             area.querySelectorAll('.detail-btn').forEach(b => b.addEventListener('click', () => showDetail(b.dataset.id)));
+            area.querySelectorAll('.edit-btn').forEach(b => b.addEventListener('click', () => openEdit(b.dataset.id)));
+            area.querySelectorAll('.delete-btn').forEach(b => b.addEventListener('click', () =>
+                openDelete(b.dataset.id, b.dataset.nama, b.dataset.nisn)));
             area.querySelectorAll('.row-check').forEach(c => c.addEventListener('change', () => {
                 if (c.checked) selected.add(+c.value);
                 else selected.delete(+c.value);
@@ -248,11 +389,13 @@
                 rankPage = +b.dataset.pg;
                 loadRankingArea();
             }));
-            area.querySelector('#prevPage').addEventListener('click', () => {
+            const prev = area.querySelector('#prevPage');
+            const next = area.querySelector('#nextPage');
+            if (prev) prev.addEventListener('click', () => {
                 rankPage--;
                 loadRankingArea();
             });
-            area.querySelector('#nextPage').addEventListener('click', () => {
+            if (next) next.addEventListener('click', () => {
                 rankPage++;
                 loadRankingArea();
             });
@@ -312,40 +455,131 @@
             fetch('/api/students/' + id)
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success && data.student) {
-                        const s = data.student;
-                        const getBobot = name => {
-                            const c = document.querySelector('criteria-row');
-                            // Simplified - use default
-                            return name === 'Nilai Ujian' ? 0.6 : 0.4;
-                        };
-                        
-                        document.getElementById('detailModalLabel').textContent = 'Detail Perhitungan — ' + s.nama;
-                        const detailBody = document.getElementById('detailBody');
-                        detailBody.innerHTML = `
-                            <div class="detail-grid">
-                                <div><div class="text-muted2" style="font-size:12px">NISN</div><div class="fw-semibold">${s.nisn}</div></div>
-                                <div><div class="text-muted2" style="font-size:12px">Waktu Hitung</div><div class="fw-semibold">${s.created_at}</div></div>
-                                <div><div class="text-muted2" style="font-size:12px">Nilai Ujian (bobot 0,60)</div><div class="fw-semibold">${s.nilai_ujian}</div></div>
-                                <div><div class="text-muted2" style="font-size:12px">Nilai Raport (bobot 0,40)</div><div class="fw-semibold">${s.nilai_raport}</div></div>
-                            </div>
-                            <hr>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div><div class="text-muted2" style="font-size:12px">TOTAL SKOR</div><div style="font-size:26px;font-weight:700">${s.total_skor.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>
-                                <div>${s.status_eligible === 1 ? '<span class="badge-status badge-layak"><i class="bi bi-check-circle-fill"></i> Layak</span>' : '<span class="badge-status badge-tidak"><i class="bi bi-x-circle-fill"></i> Tidak Layak</span>'}</div>
-                            </div>
-                            <hr>
-                            <div class="text-muted2 mb-1" style="font-size:12px">INPUT DATA (JSON — calculation_logs.input_data)</div>
-                            <pre class="bg-light p-2 rounded small mb-0">' + JSON.stringify({nisn: s.nisn, nama: s.nama, nilai_ujian: s.nilai_ujian, nilai_raport: s.nilai_raport, bobot_ujian: 0.6, bobot_raport: 0.4}, null, 2) + '</pre>
-                        `;
-                        new bootstrap.Modal(document.getElementById('detailModal')).show();
+                    if (!data.success || !data.student) {
+                        toast(data.message || 'Gagal memuat detail.', 'danger');
+                        return;
                     }
+                    const s = data.student;
+                    activeStudentId = Number(s.id);
+                    const layak = Number(s.status_eligible) === 1;
+                    document.getElementById('detailModalLabel').textContent = 'Detail Perhitungan — ' + s.nama;
+                    document.getElementById('detailBody').innerHTML = `
+                        <div class="detail-grid">
+                            <div><div class="text-muted2" style="font-size:12px">NISN</div><div class="fw-semibold">${escapeHtml(s.nisn)}</div></div>
+                            <div><div class="text-muted2" style="font-size:12px">Waktu Hitung</div><div class="fw-semibold">${escapeHtml(s.created_at)}</div></div>
+                            <div><div class="text-muted2" style="font-size:12px">Nilai Ujian (bobot ${num(bobotUjian)})</div><div class="fw-semibold">${num(Number(s.nilai_ujian))}</div></div>
+                            <div><div class="text-muted2" style="font-size:12px">Nilai Raport (bobot ${num(bobotRaport)})</div><div class="fw-semibold">${num(Number(s.nilai_raport))}</div></div>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div><div class="text-muted2" style="font-size:12px">TOTAL SKOR</div><div style="font-size:26px;font-weight:700">${num(Number(s.total_skor))}</div></div>
+                            <div>${layak ? '<span class="badge-status badge-layak"><i class="bi bi-check-circle-fill"></i> Layak</span>' : '<span class="badge-status badge-tidak"><i class="bi bi-x-circle-fill"></i> Tidak Layak</span>'}</div>
+                        </div>
+                    `;
+                    new bootstrap.Modal(document.getElementById('detailModal')).show();
                 })
                 .catch(err => {
                     console.error('Error loading detail:', err);
+                    toast('Gagal memuat detail.', 'danger');
                 });
         }
-        
+
+        function openEdit(id) {
+            fetch('/api/students/' + id)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success || !data.student) {
+                        toast(data.message || 'Gagal memuat data.', 'danger');
+                        return;
+                    }
+                    const s = data.student;
+                    document.getElementById('editId').value = s.id;
+                    document.getElementById('editNisn').value = s.nisn;
+                    document.getElementById('editNama').value = s.nama;
+                    document.getElementById('editNilaiUjian').value = Number(s.nilai_ujian);
+                    document.getElementById('editNilaiRaport').value = Number(s.nilai_raport);
+                    document.getElementById('editError').classList.add('d-none');
+                    updateEditPreview();
+                    const detailModal = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+                    if (detailModal) detailModal.hide();
+                    new bootstrap.Modal(document.getElementById('editModal')).show();
+                })
+                .catch(() => toast('Gagal memuat data.', 'danger'));
+        }
+
+        function updateEditPreview() {
+            const u = Number(document.getElementById('editNilaiUjian').value || 0);
+            const r = Number(document.getElementById('editNilaiRaport').value || 0);
+            const total = (u * bobotUjian) + (r * bobotRaport);
+            document.getElementById('editPreviewScore').textContent = num(total);
+            document.getElementById('editPreviewStatus').innerHTML = total >= 70
+                ? '<span class="badge-status badge-layak">Layak</span>'
+                : '<span class="badge-status badge-tidak">Tidak Layak</span>';
+        }
+
+        function saveEdit(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const payload = {
+                nisn: document.getElementById('editNisn').value.trim(),
+                nama: document.getElementById('editNama').value.trim(),
+                nilai_ujian: Number(document.getElementById('editNilaiUjian').value),
+                nilai_raport: Number(document.getElementById('editNilaiRaport').value)
+            };
+            const btn = document.getElementById('editSubmitBtn');
+            btn.disabled = true;
+            fetch('/api/students/' + encodeURIComponent(id), {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            })
+            .then(r => r.json().then(data => ({status: r.status, data})))
+            .then(({status, data}) => {
+                if (!data.success) {
+                    const box = document.getElementById('editError');
+                    box.textContent = data.message || 'Gagal menyimpan perubahan.';
+                    box.classList.remove('d-none');
+                    return;
+                }
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+                if (modal) modal.hide();
+                toast(data.message || 'Perubahan disimpan.', 'success');
+                selected.delete(Number(id));
+                loadRankingArea();
+            })
+            .catch(() => toast('Gagal menyimpan perubahan.', 'danger'))
+            .finally(() => { btn.disabled = false; });
+        }
+
+        function openDelete(id, nama, nisn) {
+            document.getElementById('deleteNama').textContent = nama || '';
+            document.getElementById('deleteNisn').textContent = nisn || '';
+            document.getElementById('confirmDeleteBtn').dataset.id = id;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        function confirmDelete(e) {
+            const id = e.currentTarget.dataset.id;
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            fetch('/api/students/' + encodeURIComponent(id), {method: 'DELETE'})
+                .then(r => r.json().then(data => ({status: r.status, data})))
+                .then(({data}) => {
+                    if (!data.success) {
+                        toast(data.message || 'Gagal menghapus data.', 'danger');
+                        return;
+                    }
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+                    if (modal) modal.hide();
+                    selected.delete(Number(id));
+                    if (rankPage > 1 && document.querySelectorAll('.row-check').length === 1) rankPage--;
+                    toast(data.message || 'Data dihapus.', 'success');
+                    loadRankingArea();
+                })
+                .catch(() => toast('Gagal menghapus data.', 'danger'))
+                .finally(() => { btn.disabled = false; });
+        }
+
         function toast(msg, type = 'info') {
             const map = {
                 success: ['text-bg-success', 'bi-check-circle'],

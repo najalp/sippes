@@ -100,6 +100,16 @@ flowchart LR
 2. `Student::paginate` menjalankan query `ORDER BY total_skor DESC`
    dengan pagination dan filter eligible.
 
+### 4.5. Edit & hapus siswa
+1. Tombol Edit/Hapus tersedia di tabel dan kartu ranking.
+2. Edit memuat `GET /api/students/{id}`, menampilkan form + preview skor
+   memakai bobot aktif, lalu mengirim `PUT /api/students/{id}`.
+3. `StudentController::update` memvalidasi ulang (NISN unik kecuali dirinya
+   sendiri), menghitung ulang via Python, lalu
+   `Student::updateWithLog` menyimpan perubahan + log baru dalam transaksi.
+4. Hapus memakai `DELETE /api/students/{id}` dengan konfirmasi modal;
+   `calculation_logs` ikut terhapus melalui `ON DELETE CASCADE`.
+
 ---
 
 ## 5. Skema Database (MySQL)
@@ -129,6 +139,8 @@ calculation_logs(id, student_id FK, input_data JSON,
 | GET | `/api/students` | login | List + pagination + filter |
 | POST | `/api/students` | login | Tambah siswa + hitung |
 | GET | `/api/students/{id}` | login | Detail siswa |
+| PUT | `/api/students/{id}` | login | Edit siswa + hitung ulang & log baru |
+| DELETE | `/api/students/{id}` | login | Hapus siswa + log (CASCADE) |
 | GET | `/api/criteria` | login | Bobot kriteria |
 | POST | `/api/criteria` | admin | Update bobot (total 1.00) |
 | POST | `/api/calculate` | login | Preview skor via Python |

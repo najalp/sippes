@@ -16,8 +16,10 @@ final class Student
         $where = '1=1';
         $params = [];
         if ($search !== '') {
-            $where .= ' AND (nisn LIKE :search OR nama LIKE :search)';
-            $params[':search'] = '%' . $search . '%';
+            $where .= ' AND (nisn LIKE :search_nisn OR nama LIKE :search_nama)';
+            $needle = '%' . $search . '%';
+            $params[':search_nisn'] = $needle;
+            $params[':search_nama'] = $needle;
         }
         if ($filter === 'eligible') {
             $where .= ' AND status_eligible = 1';
@@ -110,6 +112,66 @@ final class Student
             $pdo->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * Perbarui data siswa dan simpan log perhitungan terbaru dalam satu transaksi.
+     *
+     * @param array{nisn:string,nama:string,nilai_ujian:float,nilai_raport:float,total_skor:float,status_eligible:bool,bobot_ujian:float,bobot_raport:float} $data
+     */
+    public static function updateWithLog(int $id, array $data): void
+    {
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare(
+                'UPDATE students
+                 SET nisn = :nisn, nama = :nama, nilai_ujian = :nilai_ujian,
+                     nilai_raport = :nilai_raport, total_skor = :total_skor,
+                     status_eligible = :status_eligible
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':id' => $id,
+                ':nisn' => $data['nisn'],
+                ':nama' => $data['nama'],
+                ':nilai_ujian' => $data['nilai_ujian'],
+                ':nilai_raport' => $data['nilai_raport'],
+                ':total_skor' => $data['total_skor'],
+                ':status_eligible' => $data['status_eligible'] ? 1 : 0,
+            ]);
+
+            $log = $pdo->prepare(
+                'INSERT INTO calculation_logs (student_id, input_data, hasil_skor, hasil_status)
+                 VALUES (:student_id, :input_data, :hasil_skor, :hasil_status)'
+            );
+            $log->execute([
+                ':student_id' => $id,
+                ':input_data' => json_encode([
+                    'nisn' => $data['nisn'],
+                    'nama' => $data['nama'],
+                    'nilai_ujian' => $data['nilai_ujian'],
+                    'nilai_raport' => $data['nilai_raport'],
+                    'bobot_ujian' => $data['bobot_ujian'],
+                    'bobot_raport' => $data['bobot_raport'],
+                    'updated' => true,
+                ], JSON_UNESCAPED_UNICODE),
+                ':hasil_skor' => $data['total_skor'],
+                ':hasil_status' => $data['status_eligible'] ? 1 : 0,
+            ]);
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Hapus siswa; calculation_logs ikut terhapus via ON DELETE CASCADE. */
+    public static function delete(int $id): void
+    {
+        $stmt = Database::pdo()->prepare('DELETE FROM students WHERE id = :id');
+        $stmt->execute([':id' => $id]);
     }
 
     public static function stats(): array
