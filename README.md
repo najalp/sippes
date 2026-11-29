@@ -9,7 +9,8 @@ MySQL/MariaDB di `database/`.
 ## Panduan instalasi
 
 - **Fedora/RHEL:** `install_deps.sh` → `scripts/setup_db.sh --demo` → `scripts/deploy.sh`.
-- **Windows + XAMPP:** lihat [PANDUAN_XAMPP.md](PANDUAN_XAMPP.md).
+- **Windows + XAMPP:** klik 2x `setup-xampp.bat` (setup otomatis, idempoten)
+  atau ikuti [PANDUAN_XAMPP.md](PANDUAN_XAMPP.md) untuk langkah manual.
 
 ## Stack
 

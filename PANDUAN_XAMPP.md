@@ -4,6 +4,26 @@ Panduan ini untuk menjalankan aplikasi yang sama seperti di server Fedora, tetap
 memakai **XAMPP for Windows**. Seluruh aplikasi tetap berada di satu folder; yang
 perlu disesuaikan hanya DocumentRoot Apache, koneksi DB, dan path Python.
 
+## Cara cepat (otomatis)
+
+1. Install **XAMPP** dan **Python 3** (lihat bagian 1 di bawah).
+2. Jalankan XAMPP Control Panel **sekali** dan klik **Start** pada **Apache**
+   dan **MySQL** (untuk mendaftarkan service Windows).
+3. Klik 2x file **`setup-xampp.bat`** di folder project, lalu setujui UAC.
+4. Buka `http://localhost/` dan login `admin / admin123`.
+
+Skrip ini **aman dijalankan ulang** (idempoten): tidak menduplikasi vhost, tidak
+menghapus data, dan hanya mengubah konfigurasi yang memang belum sesuai.
+Kalau XAMPP tidak terpasang di `C:\xampp` atau port 80 dipakai aplikasi lain:
+
+```powershell
+.\setup-xampp.ps1 -XamppPath 'D:\xampp' -Port 8080
+.\setup-xampp.ps1 -DbRootPassword 'password-root-xampp'   # jika root MySQL bukan kosong
+```
+
+Bagian **1–7 di bawah** adalah penjelasan manual sebagai referensi; tidak perlu
+dikerjakan jika skrip di atas sudah berhasil.
+
 ## 1. Yang perlu diinstall
 
 | Kebutuhan | Keterangan |
