@@ -3,29 +3,45 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/app/bootstrap.php';
 
+use App\Controllers\AuditController;
 use App\Controllers\AuthController;
 use App\Controllers\CalculateController;
 use App\Controllers\CriteriaController;
 use App\Controllers\DashboardController;
 use App\Controllers\StudentController;
+use App\Core\Auth;
 use App\Core\Response;
 
-header('Access-Control-Allow-Origin: *');
+// Aplikasi ini same-origin. CORS hanya dibuka jika ALLOWED_ORIGIN di-set eksplisit.
+$allowedOrigin = (string) (getenv('ALLOWED_ORIGIN') ?: '');
+$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($allowedOrigin !== '' && $origin !== '' && hash_equals($allowedOrigin, $origin)) {
+    header('Access-Control-Allow-Origin: ' . $allowedOrigin);
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = preg_replace('#^/api/?#', '', $path) ?? '';
 $segments = array_values(array_filter(explode('/', trim($path, '/')), static fn ($v) => $v !== ''));
 $resource = $segments[0] ?? '';
 $action = $segments[1] ?? null;
+$extra = $segments[2] ?? null;
 
 try {
+    // Semua metode yang mengubah data wajib membawa token CSRF dari /api/auth/status.
+    if (!in_array($method, ['GET', 'HEAD'], true) && !Auth::verifyCsrf((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) {
+        Response::error('Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.', 403);
+    }
+
     switch ($resource) {
         case 'auth':
             $controller = new AuthController();
@@ -44,14 +60,19 @@ try {
         case 'students':
             $controller = new StudentController();
             $hasId = $action !== null && ctype_digit($action);
-            if ($hasId && $method === 'GET') {
-                $controller->show($action);
-            }
-            if ($hasId && in_array($method, ['PUT', 'PATCH'], true)) {
-                $controller->update($action);
-            }
-            if ($hasId && $method === 'DELETE') {
-                $controller->destroy($action);
+            if ($hasId && $action !== null) {
+                if ($method === 'GET' && $extra === null) {
+                    $controller->show($action);
+                }
+                if ($method === 'GET' && $extra === 'logs') {
+                    $controller->logs($action);
+                }
+                if (in_array($method, ['PUT', 'PATCH'], true) && $extra === null) {
+                    $controller->update($action);
+                }
+                if ($method === 'DELETE' && $extra === null) {
+                    $controller->destroy($action);
+                }
             }
             if (!$hasId && $method === 'GET') {
                 $controller->index();
@@ -87,11 +108,20 @@ try {
             (new DashboardController())->index();
             break;
 
+        case 'audit':
+            $controller = new AuditController();
+            if ($method === 'GET' && $action === null) {
+                $controller->index();
+            }
+            Response::error('Endpoint audit tidak ditemukan.', 404);
+            break;
+
         default:
             Response::error('Endpoint tidak ditemukan.', 404);
     }
 } catch (InvalidArgumentException $e) {
+    // Pesan validasi berasal dari aplikasi sendiri, aman untuk ditampilkan.
     Response::error($e->getMessage(), 422);
 } catch (Throwable $e) {
-    Response::error('Terjadi kesalahan server: ' . $e->getMessage(), 500);
+    Response::serverError($e);
 }

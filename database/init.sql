@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS students (
     status_eligible TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_total_skor (total_skor DESC),
-    INDEX idx_status (status_eligible)
+    INDEX idx_status (status_eligible),
+    INDEX idx_nama (nama),
+    INDEX idx_asal_sekolah (asal_sekolah)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS calculation_logs (
@@ -41,5 +43,21 @@ CREATE TABLE IF NOT EXISTS calculation_logs (
     hasil_skor DECIMAL(5,2) NOT NULL,
     hasil_status TINYINT(1) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_calc_student (student_id),
     CONSTRAINT fk_log_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    actor_id INT UNSIGNED NULL,
+    actor VARCHAR(50) NOT NULL DEFAULT 'sistem',
+    role VARCHAR(20) NOT NULL DEFAULT '-',
+    action VARCHAR(40) NOT NULL,
+    entity VARCHAR(40) NOT NULL,
+    entity_id INT UNSIGNED NULL,
+    detail JSON NULL,
+    ip VARCHAR(45) NOT NULL DEFAULT '-',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_created (created_at DESC),
+    INDEX idx_audit_action (action)
 ) ENGINE=InnoDB;

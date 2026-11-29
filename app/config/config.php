@@ -13,6 +13,6 @@ return [
         'script' => dirname(__DIR__, 2) . '/python/calculate_eligibility.py',
     ],
     'eligibility' => [
-        'threshold' => 70.0,
+        'threshold' => (float) (getenv('ELIGIBILITY_THRESHOLD') ?: 70),
     ],
 ];

@@ -4,22 +4,27 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;
+use App\Models\Criteria;
+use App\Models\Student;
+use App\Services\EligibilityService;
 
 $pdo = Database::pdo();
+$adminPassword = (string) (getenv('ADMIN_PASSWORD') ?: 'admin123');
+$guruPassword = (string) (getenv('GURU_PASSWORD') ?: 'guru123');
 
 if ((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 0) {
     $stmt = $pdo->prepare('INSERT INTO users (username, password, role) VALUES (:username, :password, :role)');
     $stmt->execute([
         ':username' => 'admin',
-        ':password' => password_hash('admin123', PASSWORD_DEFAULT),
+        ':password' => password_hash($adminPassword, PASSWORD_DEFAULT),
         ':role' => 'admin',
     ]);
     $stmt->execute([
         ':username' => 'guru',
-        ':password' => password_hash('guru123', PASSWORD_DEFAULT),
+        ':password' => password_hash($guruPassword, PASSWORD_DEFAULT),
         ':role' => 'guru',
     ]);
-    echo "Seed users: admin/admin123, guru/guru123\n";
+    echo "Seed users: admin, guru (ganti password setelah login pertama)\n";
 }
 
 if ((int) $pdo->query('SELECT COUNT(*) FROM criteria')->fetchColumn() === 0) {
@@ -43,20 +48,22 @@ if (in_array('--demo', $argv, true) && (int) $pdo->query('SELECT COUNT(*) FROM s
         ['1010101010', 'Joko Susilo', 'SMP Negeri 10 Medan', 60, 66],
         ['1212121212', 'Kartika Ayu', 'SMP Negeri 11 Depok', 85, 91],
     ];
-    $stmt = $pdo->prepare(
-        'INSERT INTO students (nisn, nama, asal_sekolah, nilai_ujian, nilai_raport, total_skor, status_eligible)
-         VALUES (:nisn, :nama, :sekolah, :ujian, :raport, :total, :status)'
-    );
+
+    // Data contoh memakai bobot & engine yang sama dengan aplikasi.
+    [$bobotUjian, $bobotRaport] = Criteria::weights();
+    $service = new EligibilityService();
     foreach ($samples as [$nisn, $nama, $sekolah, $ujian, $raport]) {
-        $total = round(($ujian * 0.6) + ($raport * 0.4), 2);
-        $stmt->execute([
-            ':nisn' => $nisn,
-            ':nama' => $nama,
-            ':sekolah' => $sekolah,
-            ':ujian' => $ujian,
-            ':raport' => $raport,
-            ':total' => $total,
-            ':status' => $total >= 70 ? 1 : 0,
+        $result = $service->calculate((float) $ujian, (float) $raport, $bobotUjian, $bobotRaport);
+        Student::createWithLog([
+            'nisn' => $nisn,
+            'nama' => $nama,
+            'asal_sekolah' => $sekolah,
+            'nilai_ujian' => (float) $ujian,
+            'nilai_raport' => (float) $raport,
+            'total_skor' => $result['total_skor'],
+            'status_eligible' => $result['status_eligible'],
+            'bobot_ujian' => $bobotUjian,
+            'bobot_raport' => $bobotRaport,
         ]);
     }
     echo 'Seed demo students: ' . count($samples) . " baris\n";

@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Response;
+use App\Models\AuditLog;
 use App\Models\Criteria;
 use App\Models\Student;
 use App\Services\EligibilityService;
@@ -19,8 +20,12 @@ final class StudentController
         $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 20;
         $search = trim((string) ($_GET['search'] ?? ''));
         $filter = (string) ($_GET['filter'] ?? 'all');
+        $school = trim((string) ($_GET['school'] ?? ''));
 
-        Response::ok(Student::paginate($page, $limit, $search, $filter));
+        Response::ok(array_merge(
+            Student::paginate($page, $limit, $search, $filter, $school),
+            ['all_schools' => Student::schools()]
+        ));
     }
 
     public function show(string $id): void
@@ -31,9 +36,20 @@ final class StudentController
         Response::ok(['student' => $student]);
     }
 
-    public function store(): void
+    public function logs(string $id): void
     {
         Auth::requireLogin();
+
+        $student = $this->findOrFail($id);
+        Response::ok([
+            'student_id' => (int) $student['id'],
+            'logs' => Student::logs((int) $student['id']),
+        ]);
+    }
+
+    public function store(): void
+    {
+        Auth::requirePermission('create');
 
         $data = $this->validate($this->input(), null);
         [$bobotUjian, $bobotRaport] = Criteria::weights();
@@ -51,6 +67,12 @@ final class StudentController
             'bobot_raport' => $bobotRaport,
         ]));
 
+        AuditLog::record('student_create', 'student', $studentId, [
+            'nisn' => $data['nisn'],
+            'nama' => $data['nama'],
+            'total_skor' => $result['total_skor'],
+        ]);
+
         Response::json([
             'success' => true,
             'message' => 'Data siswa berhasil disimpan.',
@@ -60,10 +82,11 @@ final class StudentController
 
     public function update(string $id): void
     {
-        Auth::requireLogin();
+        Auth::requirePermission('update');
 
-        $studentId = $this->findOrFail($id)['id'];
-        $data = $this->validate($this->input(), (int) $studentId);
+        $before = $this->findOrFail($id);
+        $studentId = (int) $before['id'];
+        $data = $this->validate($this->input(), $studentId);
         [$bobotUjian, $bobotRaport] = Criteria::weights();
         $result = (new EligibilityService())->calculate(
             $data['nilai_ujian'],
@@ -72,24 +95,46 @@ final class StudentController
             $bobotRaport
         );
 
-        Student::updateWithLog((int) $studentId, array_merge($data, [
+        Student::updateWithLog($studentId, array_merge($data, [
             'total_skor' => $result['total_skor'],
             'status_eligible' => $result['status_eligible'],
             'bobot_ujian' => $bobotUjian,
             'bobot_raport' => $bobotRaport,
         ]));
 
+        AuditLog::record('student_update', 'student', $studentId, [
+            'nisn' => $data['nisn'],
+            'before' => [
+                'nama' => $before['nama'],
+                'asal_sekolah' => $before['asal_sekolah'],
+                'nilai_ujian' => (float) $before['nilai_ujian'],
+                'nilai_raport' => (float) $before['nilai_raport'],
+                'total_skor' => (float) $before['total_skor'],
+            ],
+            'after' => [
+                'nama' => $data['nama'],
+                'asal_sekolah' => $data['asal_sekolah'],
+                'nilai_ujian' => $data['nilai_ujian'],
+                'nilai_raport' => $data['nilai_raport'],
+                'total_skor' => $result['total_skor'],
+            ],
+        ]);
+
         Response::ok([
             'message' => 'Data siswa berhasil diperbarui.',
-            'student' => $this->present(Student::find((int) $studentId)),
+            'student' => $this->present(Student::find($studentId)),
         ]);
     }
 
     public function destroy(string $id): void
     {
-        Auth::requireLogin();
+        Auth::requirePermission('delete');
 
         $student = $this->findOrFail($id);
+        AuditLog::record('student_delete', 'student', (int) $student['id'], [
+            'nisn' => $student['nisn'],
+            'nama' => $student['nama'],
+        ]);
         Student::delete((int) $student['id']);
 
         Response::ok([

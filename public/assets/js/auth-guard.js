@@ -1,13 +1,2 @@
-// Lindungi halaman yang membutuhkan sesi login.
-(function () {
-    fetch('/api/auth/status', {headers: {'Accept': 'application/json'}})
-        .then(function (response) { return response.json(); })
-        .then(function (data) {
-            if (!data.authenticated) {
-                window.location.replace('/login');
-            }
-        })
-        .catch(function () {
-            window.location.replace('/login');
-        });
-})();
+// File lama, sengaja tidak melakukan apa pun.
+// Auth sekarang ditangani sekali oleh app.js (App.ready) + app-shell.js.

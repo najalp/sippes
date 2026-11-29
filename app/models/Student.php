@@ -7,7 +7,7 @@ use App\Core\Database;
 
 final class Student
 {
-    public static function paginate(int $page, int $limit, string $search, string $filter): array
+    public static function paginate(int $page, int $limit, string $search, string $filter, string $school = ''): array
     {
         $page = max(1, $page);
         $limit = max(1, min(200, $limit));
@@ -25,6 +25,12 @@ final class Student
             $where .= ' AND status_eligible = 1';
         } elseif ($filter === 'not_eligible') {
             $where .= ' AND status_eligible = 0';
+        } elseif ($filter === 'missing_school') {
+            $where .= " AND (asal_sekolah = '' OR asal_sekolah IS NULL)";
+        }
+        if ($school !== '') {
+            $where .= ' AND asal_sekolah = :school';
+            $params[':school'] = $school;
         }
 
         $pdo = Database::pdo();
@@ -62,6 +68,18 @@ final class Student
         $stmt->execute([':nisn' => $nisn]);
         $row = $stmt->fetch();
         return $row ?: null;
+    }
+
+    /** Riwayat perhitungan siswa (terbaru lebih dulu). */
+    public static function logs(int $id, int $limit = 20): array
+    {
+        $limit = max(1, min(50, $limit));
+        $stmt = Database::pdo()->prepare(
+            'SELECT id, input_data, hasil_skor, hasil_status, created_at
+             FROM calculation_logs WHERE student_id = :id ORDER BY id DESC LIMIT ' . $limit
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetchAll();
     }
 
     /**
@@ -176,6 +194,14 @@ final class Student
     {
         $stmt = Database::pdo()->prepare('DELETE FROM students WHERE id = :id');
         $stmt->execute([':id' => $id]);
+    }
+
+    /** Daftar asal sekolah unik untuk filter dropdown. */
+    public static function schools(): array
+    {
+        return Database::pdo()
+            ->query("SELECT DISTINCT asal_sekolah FROM students WHERE asal_sekolah <> '' ORDER BY asal_sekolah")
+            ->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     public static function stats(): array

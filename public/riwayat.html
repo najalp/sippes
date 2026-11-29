@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Riwayat Aktivitas - Sistem SNBP</title>
+    <link href="/assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/assets/css/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/app-shell.css" rel="stylesheet">
+    <style>
+        :root{--primary:#2c3e50;--accent:#6c5ce7;--success:#27ae60;--danger:#e74c3c;--muted:#7f8c8d;--border:#e1e5ea}
+        *{box-sizing:border-box}
+        body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:#f4f4f4;color:var(--primary);font-size:14px}
+        .card{border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 3px rgba(44,62,80,.08)}
+        .card-header{background:#fff;border-bottom:1px solid var(--border);font-weight:600;padding:14px 20px}
+        .form-control,.form-select{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
+        .btn{height:38px;border-radius:6px;font-size:14px;font-weight:500}
+        .table>thead th{background:#f8f9fa;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+        .text-muted2{color:var(--muted)}
+        .state-box,.empty-state{text-align:center;padding:40px 16px;color:var(--muted)}
+        .badge-action{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;background:#eef0ff;color:var(--accent)}
+        .badge-action.danger{background:#fdedec;color:var(--danger)}
+        .badge-action.success{background:#eafaf1;color:var(--success)}
+        .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+    </style>
+</head>
+<body>
+    <main id="mainContent">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 style="font-size:24px;font-weight:700;margin:0">Riwayat Aktivitas</h1>
+                <div class="text-muted2" style="font-size:13px">Login, tambah/edit/hapus siswa, dan perubahan bobot kriteria.</div>
+            </div>
+            <a href="/dashboard" class="btn btn-outline-secondary"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>Log Sistem</span>
+                <div class="d-flex gap-2">
+                    <select class="form-select" id="filterAction" style="max-width:200px" aria-label="Filter jenis aktivitas">
+                        <option value="all">Semua aktivitas</option>
+                        <option value="login">Login</option>
+                        <option value="login_failed">Login gagal</option>
+                        <option value="logout">Logout</option>
+                        <option value="student_create">Tambah siswa</option>
+                        <option value="student_update">Edit siswa</option>
+                        <option value="student_delete">Hapus siswa</option>
+                        <option value="criteria_update">Ubah bobot</option>
+                    </select>
+                    <input type="search" class="form-control" id="searchLog" style="max-width:240px" placeholder="Cari pengguna / data" aria-label="Cari log">
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th scope="col">Waktu</th><th scope="col">Pengguna</th><th scope="col">Aktivitas</th><th scope="col">Detail</th><th scope="col">IP</th></tr></thead>
+                        <tbody id="logBody"><tr><td colspan="5" class="text-center text-muted2 py-4">Memuat data…</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="logPagination" class="card-footer bg-white"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <script src="/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/app-shell.js"></script>
+    <script>
+        let page = 1;
+        let timer = null;
+        const labels = {
+            login: 'Login', login_failed: 'Login gagal', logout: 'Logout',
+            student_create: 'Tambah siswa', student_update: 'Edit siswa',
+            student_delete: 'Hapus siswa', criteria_update: 'Ubah bobot'
+        };
+
+        App.ready.then(function (state) {
+            if (!state.authenticated) return;
+            if (!state.can.audit) {
+                document.getElementById('logBody').innerHTML = '<tr><td colspan="5" class="text-center py-4">Akses ditolak.</td></tr>';
+                return;
+            }
+            loadLogs();
+        });
+
+        document.getElementById('filterAction').addEventListener('change', function (event) {
+            page = 1;
+            loadLogs();
+        });
+        document.getElementById('searchLog').addEventListener('input', function (event) {
+            clearTimeout(timer);
+            timer = setTimeout(() => { page = 1; loadLogs(); }, 250);
+        });
+
+        function actionBadge(action) {
+            const cls = action === 'student_delete' || action === 'login_failed' ? 'danger'
+                : (action === 'student_create' || action === 'login' ? 'success' : '');
+            return '<span class="badge-action ' + cls + '">' + App.escapeHtml(labels[action] || action) + '</span>';
+        }
+
+        function describe(log) {
+            let detail;
+            try { detail = JSON.parse(log.detail || '{}'); } catch (error) { detail = {}; }
+            if (log.action === 'criteria_update') {
+                return 'Bobot: ' + App.escapeHtml(JSON.stringify(detail.after || {}));
+            }
+            if (log.action === 'student_update') {
+                return App.escapeHtml(detail.nisn || '') + ' · ' + (detail.after && detail.after.total_skor !== undefined
+                    ? 'skor ' + App.num(detail.after.total_skor) : 'data diperbarui');
+            }
+            if (detail.nama) return App.escapeHtml(detail.nama) + (detail.nisn ? ' (' + App.escapeHtml(detail.nisn) + ')' : '');
+            return Object.keys(detail).length ? App.escapeHtml(JSON.stringify(detail).slice(0, 120)) : '—';
+        }
+
+        function loadLogs() {
+            const body = document.getElementById('logBody');
+            body.innerHTML = '<tr><td colspan="5" class="text-center py-4">Memuat data…</td></tr>';
+            const query = '/api/audit?page=' + page + '&limit=20&action=' +
+                encodeURIComponent(document.getElementById('filterAction').value) +
+                '&search=' + encodeURIComponent(document.getElementById('searchLog').value.trim());
+            App.api(query)
+                .then(function (data) {
+                    const logs = data.logs || [];
+                    if (!logs.length) {
+                        body.innerHTML = '<tr><td colspan="5"><div class="empty-state"><i class="bi bi-clock-history d-block fs-1"></i>Belum ada aktivitas.</div></td></tr>';
+                    } else {
+                        body.innerHTML = logs.map(function (log) {
+                            return '<tr><td>' + App.escapeHtml(log.created_at) + '</td>' +
+                                '<td>' + App.escapeHtml(log.actor) + ' <span class="text-muted2">(' + App.escapeHtml(log.role) + ')</span></td>' +
+                                '<td>' + actionBadge(log.action) + '</td>' +
+                                '<td>' + describe(log) + '</td>' +
+                                '<td class="text-muted2">' + App.escapeHtml(log.ip) + '</td></tr>';
+                        }).join('');
+                    }
+                    renderPagination(data);
+                })
+                .catch(function (error) {
+                    body.innerHTML = '<tr><td colspan="5"><div class="state-box">' + App.escapeHtml(error.message) +
+                        '<button type="button" class="btn btn-sm btn-outline-primary mt-2" id="retryLog">Coba lagi</button></div></td></tr>';
+                    document.getElementById('retryLog').addEventListener('click', loadLogs);
+                });
+        }
+
+        function renderPagination(data) {
+            const area = document.getElementById('logPagination');
+            const last = data.last_page || 1;
+            if (last <= 1) { area.innerHTML = ''; return; }
+            let html = '<div class="d-flex justify-content-between align-items-center"><small class="text-muted2">Halaman ' +
+                data.page + ' dari ' + last + ' · ' + data.total + ' log</small><div class="d-flex gap-1">';
+            html += '<button type="button" class="btn btn-sm btn-outline-secondary" data-page="' + Math.max(1, data.page - 1) + '"' +
+                (data.page === 1 ? ' disabled' : '') + '>«</button>';
+            html += '<button type="button" class="btn btn-sm btn-outline-secondary" data-page="' + Math.min(last, data.page + 1) + '"' +
+                (data.page === last ? ' disabled' : '') + '>»</button></div></div>';
+            area.innerHTML = html;
+            area.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => {
+                page = Number(button.dataset.page);
+                loadLogs();
+            }));
+        }
+    </script>
+</body>
+</html>

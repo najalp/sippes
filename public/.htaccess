@@ -14,5 +14,6 @@ Options -Indexes
     RewriteRule ^input/?$ input.html [L]
     RewriteRule ^ranking/?$ ranking.html [L]
     RewriteRule ^asal-sekolah/?$ asal-sekolah.html [L]
+    RewriteRule ^riwayat/?$ riwayat.html [L]
     RewriteRule ^login/?$ login.html [L]
 </IfModule>

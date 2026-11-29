@@ -10,6 +10,10 @@ else
     SUDO="${SUDO:-sudo}"
 fi
 
+echo "== Cek sintaks PHP =="
+find "$ROOT_DIR/app" "$ROOT_DIR/public/api" "$ROOT_DIR/scripts" -name '*.php' -print0 \
+    | xargs -0 -n1 php -l >/dev/null
+
 echo "== Deploy SIPPSES ke ${TARGET} =="
 $SUDO mkdir -p "$TARGET"
 $SUDO rsync -a --delete \
@@ -24,6 +28,9 @@ $SUDO rsync -a --delete \
 $SUDO chown -R root:apache "$TARGET"
 $SUDO find "$TARGET" -type d -exec chmod 755 {} +
 $SUDO find "$TARGET" -type f -exec chmod 644 {} +
+# Konfigurasi sensitif tidak boleh world-readable.
+$SUDO chmod 640 "$TARGET/app/config/config.php"
+if [ -f "$TARGET/.env" ]; then $SUDO chmod 640 "$TARGET/.env"; fi
 
 if command -v chcon >/dev/null 2>&1; then
     $SUDO chcon -R -t httpd_sys_content_t "$TARGET" || true

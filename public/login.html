@@ -9,7 +9,6 @@
     <style>
         :root{
             --primary:#2c3e50; --primary-dark:#1f2d3d; --accent:#6c5ce7;
-            --success:#27ae60; --danger:#e74c3c; --warning:#f39c12; --info:#3498db;
             --bg:#f4f4f4; --surface:#fff; --muted:#7f8c8d; --border:#e1e5ea;
         }
         *{box-sizing:border-box}
@@ -18,57 +17,82 @@
         .btn-primary{--bs-btn-bg:var(--primary);--bs-btn-border-color:var(--primary);--bs-btn-hover-bg:var(--primary-dark);--bs-btn-hover-border-color:var(--primary-dark)}
         .card{border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(44,62,80,.16);padding:32px}
         .login-logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px}
-        .form-control,.form-select{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
-        .form-control:focus,.form-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.18)}
+        .form-control{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
+        .form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.18)}
         .form-label{font-size:13px;font-weight:600;margin-bottom:6px}
-        .toast-container{position:fixed;top:20px;right:20px;z-index:1090}
+        .text-muted2{color:var(--muted)}
     </style>
 </head>
 <body>
-    <div class="container mt-5">
+    <main class="container mt-5">
         <div class="row justify-content-center">
             <div class="col-md-5 col-lg-4">
                 <div class="card">
                     <div class="login-logo"><i class="bi bi-mortarboard-fill"></i></div>
                     <div class="text-center mb-4">
                         <h2 style="font-size:20px;font-weight:700;margin-bottom:4px">Sistem SNBP</h2>
-                        <div class="text-muted2" style="font-size:13px">Peneringkatan & Penetapan Siswa Eligible</div>
+                        <div class="text-muted2" style="font-size:13px">Pemeringkatan & Penetapan Siswa Eligible</div>
                     </div>
-                    <form id="loginForm" method="POST" style="padding:0 24px 24px">
+                    <form id="loginForm" method="POST" style="padding:0 24px 24px" novalidate>
                         <div class="mb-3">
                             <label for="loginUsername" class="form-label">Username</label>
-                            <input type="text" class="form-control" id="loginUsername" name="username" placeholder="Masukkan username" autocomplete="username" required>
+                            <input type="text" class="form-control" id="loginUsername" name="username" placeholder="Masukkan username" autocomplete="username" required aria-describedby="loginError">
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label for="loginPassword" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Masukkan password" autocomplete="current-password" required>
+                            <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Masukkan password" autocomplete="current-password" required aria-describedby="loginError">
                         </div>
-                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-2"></i>Masuk</button>
+                        <div id="loginError" class="alert alert-danger py-2 small d-none" role="alert" aria-live="assertive"></div>
+                        <button type="submit" class="btn btn-primary w-100" id="loginBtn">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Masuk
+                        </button>
                     </form>
-                    <div class="text-center text-muted2 mt-3" style="font-size:12px">Demo: <b>admin / admin123</b> atau <b>guru / guru123</b>.</div>
                     <div class="text-center text-muted2 mt-3" style="font-size:12px">© 2026 Sistem Informasi SNBP</div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/js/app.js"></script>
     <script>
-        document.getElementById('loginForm').addEventListener('submit', async e => {
-            e.preventDefault();
+        const form = document.getElementById('loginForm');
+        const errorBox = document.getElementById('loginError');
+        const button = document.getElementById('loginBtn');
+
+        // Jika sudah login, langsung masuk dashboard.
+        App.ready.then(function (state) {
+            if (state.authenticated) window.location.replace('/dashboard');
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            errorBox.classList.add('d-none');
+            errorBox.textContent = '';
+
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value;
-            const response = await fetch('/api/auth/login', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({username, password})
-            });
-            const data = await response.json();
-            if (data.success) {
-                window.location.href = '/dashboard';
-            } else {
-                alert(data.message || 'Login gagal');
+            if (!username || !password) {
+                errorBox.textContent = 'Username dan password wajib diisi.';
+                errorBox.classList.remove('d-none');
+                return;
             }
+
+            button.disabled = true;
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memastikan…';
+
+            App.api('/api/auth/login', {method: 'POST', body: {username: username, password: password}})
+                .then(function () { window.location.href = '/dashboard'; })
+                .catch(function (error) {
+                    errorBox.textContent = error.message || 'Login gagal. Silakan coba lagi.';
+                    errorBox.classList.remove('d-none');
+                    document.getElementById('loginPassword').value = '';
+                    document.getElementById('loginPassword').focus();
+                })
+                .finally(function () {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-box-arrow-in-right me-2"></i>Masuk';
+                });
         });
     </script>
 </body>

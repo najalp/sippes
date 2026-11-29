@@ -9,7 +9,11 @@ else
     SUDO="${SUDO:-sudo}"
 fi
 
-MYSQL_CLIENT="$(command -v mariadb || command -v mysql)"
+MYSQL_CLIENT="$(command -v mariadb || command -v mysql || true)"
+if [ -z "$MYSQL_CLIENT" ]; then
+    echo "ERROR: client mysql/mariadb tidak ditemukan. Pasang paket mariadb-client/mysql-client." >&2
+    exit 1
+fi
 
 echo "== Membuat database & user MySQL =="
 $SUDO "$MYSQL_CLIENT" <<'SQL'
@@ -35,8 +39,13 @@ if command -v setsebool >/dev/null 2>&1; then
     $SUDO setsebool -P httpd_can_network_connect_db 1 || true
 fi
 
+if [ ! -f "$ROOT_DIR/.env" ]; then
+    cp "$ROOT_DIR/.env.example" "$ROOT_DIR/.env"
+    chmod 600 "$ROOT_DIR/.env"
+    echo "..  .env dibuat dari .env.example (sesuaikan bila perlu)"
+fi
+
 echo "== Seed data awal =="
-DB_HOST=127.0.0.1 DB_NAME=sippses DB_USER=sippses DB_PASS=sippses \
-    php "$ROOT_DIR/scripts/seed.php" ${1:-}
+php "$ROOT_DIR/scripts/seed.php" ${1:-}
 
 echo "OK  Database siap."
