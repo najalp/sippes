@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Input Asal Sekolah - Sistem SNBP</title>
+    <link href="/assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/assets/css/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/app-shell.css" rel="stylesheet">
+    <style>
+        :root{--primary:#2c3e50;--accent:#6c5ce7;--muted:#7f8c8d;--border:#e1e5ea;--danger:#e74c3c;--success:#27ae60}
+        body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--primary);font-size:14px}
+        .card{border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 3px rgba(44,62,80,.08)}
+        .card-header{background:#fff;border-bottom:1px solid var(--border);font-weight:600;padding:14px 20px}
+        .form-control{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
+        .form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.18)}
+        .btn{height:38px;border-radius:6px;font-size:14px;font-weight:500}
+        .btn-accent{background:var(--accent);border:1px solid var(--accent);color:#fff}
+        .btn-accent:hover{background:#5b4bd6;border-color:#5b4bd6;color:#fff}
+        .table>thead th{background:#f8f9fa;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+        .table>tbody td{vertical-align:middle}
+        .text-muted2{color:var(--muted)}
+        .empty-state{text-align:center;padding:40px 16px;color:var(--muted)}
+    </style>
+</head>
+<body>
+    <main class="app-main">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 style="font-size:24px;font-weight:700;margin:0">Input Asal Sekolah</h1>
+                <div class="text-muted2" style="font-size:13px">Lengkapi asal sekolah pada data siswa yang sudah terdaftar.</div>
+            </div>
+            <button class="btn btn-accent" id="saveAllBtn"><i class="bi bi-check2-all me-1"></i>Simpan Semua</button>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>Daftar Siswa</span>
+                <input type="search" class="form-control" id="searchSiswa" style="max-width:280px" placeholder="🔍 Cari NISN / nama siswa">
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th style="width:50px">No</th><th>NISN</th><th>Nama</th><th>Asal Sekolah</th><th style="width:120px">Aksi</th></tr></thead>
+                        <tbody id="sekolahBody"><tr><td colspan="5" class="text-center text-muted2 py-4">Memuat data…</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/assets/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let debounce = null;
+
+        document.getElementById('searchSiswa').addEventListener('input', () => {
+            clearTimeout(debounce);
+            debounce = setTimeout(loadStudents, 250);
+        });
+        document.getElementById('saveAllBtn').addEventListener('click', saveAll);
+
+        loadStudents();
+
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function loadStudents() {
+            const search = document.getElementById('searchSiswa').value.trim();
+            fetch('/api/students?limit=200&search=' + encodeURIComponent(search))
+                .then(r => r.json())
+                .then(data => {
+                    const body = document.getElementById('sekolahBody');
+                    const list = data.students || [];
+                    if (!list.length) {
+                        body.innerHTML = '<tr><td colspan="5"><div class="empty-state"><i class="bi bi-inbox"></i><div class="mt-2">Tidak ada siswa ditemukan.</div></div></td></tr>';
+                        return;
+                    }
+                    body.innerHTML = list.map((s, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${escapeHtml(s.nisn)}</td>
+                            <td>${escapeHtml(s.nama)}</td>
+                            <td><input type="text" class="form-control sekolah-input" maxlength="150"
+                                    data-id="${Number(s.id)}" value="${escapeHtml(s.asal_sekolah || '')}"
+                                    placeholder="Nama SMP asal"></td>
+                            <td><button class="btn btn-sm btn-outline-primary save-one" data-id="${Number(s.id)}">
+                                <i class="bi bi-save"></i> Simpan</button></td>
+                        </tr>`).join('');
+                    body.querySelectorAll('.save-one').forEach(btn =>
+                        btn.addEventListener('click', () => saveOne(btn.dataset.id, btn)));
+                })
+                .catch(() => toast('Gagal memuat data siswa.', 'danger'));
+        }
+
+        function payloadFor(id, sekolah) {
+            return fetch('/api/students/' + encodeURIComponent(id))
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.message || 'Gagal memuat siswa.');
+                    const s = data.student;
+                    return {
+                        nisn: s.nisn,
+                        nama: s.nama,
+                        asal_sekolah: sekolah.trim(),
+                        nilai_ujian: Number(s.nilai_ujian),
+                        nilai_raport: Number(s.nilai_raport)
+                    };
+                });
+        }
+
+        function send(id, sekolah) {
+            return payloadFor(id, sekolah).then(payload =>
+                fetch('/api/students/' + encodeURIComponent(id), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                }).then(r => r.json().then(data => ({status: r.status, data})))
+            );
+        }
+
+        async function saveOne(id, btn) {
+            const input = document.querySelector('.sekolah-input[data-id="' + id + '"]');
+            if (!input || input.value.trim().length < 3) {
+                toast('Asal sekolah minimal 3 karakter.', 'warning');
+                return;
+            }
+            btn.disabled = true;
+            try {
+                const {data} = await send(id, input.value);
+                if (!data.success) throw new Error(data.message || 'Gagal menyimpan.');
+                toast('Asal sekolah berhasil disimpan.', 'success');
+            } catch (e) {
+                toast(e.message || 'Gagal menyimpan.', 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveAll() {
+            const inputs = Array.from(document.querySelectorAll('.sekolah-input'));
+            const valid = inputs.filter(el => el.value.trim().length >= 3);
+            if (valid.length !== inputs.length) {
+                toast('Lengkapi asal sekolah semua siswa (minimal 3 karakter).', 'warning');
+                return;
+            }
+            const btn = document.getElementById('saveAllBtn');
+            btn.disabled = true;
+            let sukses = 0;
+            for (const el of valid) {
+                try {
+                    const {data} = await send(el.dataset.id, el.value);
+                    if (data.success) sukses++;
+                } catch (e) { /* dilaporkan di akhir */ }
+            }
+            btn.disabled = false;
+            toast(sukses + ' dari ' + valid.length + ' asal sekolah berhasil disimpan.', sukses === valid.length ? 'success' : 'warning');
+            loadStudents();
+        }
+
+        function toast(msg, type = 'info') {
+            const map = {success:'text-bg-success', danger:'text-bg-danger', warning:'text-bg-warning', info:'text-bg-primary'};
+            const el = document.createElement('div');
+            el.className = 'toast ' + (map[type] || map.info) + ' border-0';
+            el.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+            el.innerHTML = '<div class="toast-body">' + escapeHtml(msg) + '</div>';
+            document.getElementById('toastContainer').appendChild(el);
+            new bootstrap.Toast(el, {delay: 4000}).show();
+            el.addEventListener('hidden.bs.toast', () => el.remove());
+        }
+    </script>
+    <script src="/assets/js/app-shell.js"></script>
+    <script src="/assets/js/auth-guard.js"></script>
+</body>
+</html>

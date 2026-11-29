@@ -13,5 +13,6 @@ Options -Indexes
     RewriteRule ^dashboard/?$ dashboard.html [L]
     RewriteRule ^input/?$ input.html [L]
     RewriteRule ^ranking/?$ ranking.html [L]
+    RewriteRule ^asal-sekolah/?$ asal-sekolah.html [L]
     RewriteRule ^login/?$ login.html [L]
 </IfModule>

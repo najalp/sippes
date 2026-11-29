@@ -27,6 +27,8 @@ SIPPSES/
 │   ├── dashboard.html
 │   ├── input.html
 │   ├── ranking.html
+│   ├── asal-sekolah.html   # kelola asal sekolah siswa
+│   ├── assets/css/app-shell.css + js/app-shell.js  # panel navigasi bersama
 │   ├── .htaccess           # clean URL + front controller /api
 │   ├── api/index.php       # router API JSON (tanpa HTML)
 │   └── assets/             # CSS/JS/font lokal
@@ -40,7 +42,8 @@ SIPPSES/
 ├── python/
 │   └── calculate_eligibility.py
 ├── database/
-│   └── init.sql
+│   ├── init.sql
+│   └── migrations/         # migrasi idempoten (asal_sekolah)
 ├── scripts/
 │   ├── seed.php            # seed admin/guru/kriteria (+ --demo)
 │   ├── setup_db.sh         # buat DB, user, skema, seed
@@ -74,6 +77,10 @@ Buka <http://localhost/>.
 |----------|----------|------|
 | `admin` | `admin123` | admin |
 | `guru` | `guru123` | guru |
+
+Panel navigasi (Dashboard · Input Data Siswa · Input Asal Sekolah · Ranking & Hasil)
+muncul di semua halaman setelah login. Data siswa wajib memiliki NISN 10–16 digit,
+nama, **asal sekolah**, dan nilai angka 0–100.
 
 ## Endpoint API
 

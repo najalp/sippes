@@ -6,6 +6,7 @@
     <title>Ranking & Hasil - Sistem SNBP</title>
     <link href="/assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/css/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/app-shell.css" rel="stylesheet">
     <style>
         :root{
             --primary:#2c3e50; --primary-dark:#1f2d3d; --accent:#6c5ce7;
@@ -49,7 +50,6 @@
         .total-indicator.invalid{color:var(--danger)}
         .empty-state{text-align:center;padding:48px 16px;color:var(--muted)}
         .empty-state i{font-size:40px;color:#cfd6dd}
-        .toast-container{position:fixed;top:20px;right:20px;z-index:1090}
         .table-card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden}
         .mobile-cards{display:none}
         .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
@@ -58,11 +58,6 @@
         @media (max-width:767.98px){
             .table-card{display:none}
             .mobile-cards{display:block}
-        }
-        @media (max-width:991.98px){
-            .sidebar{display:none}
-            .app-main{margin-left:0;padding:16px}
-            .app-header{padding:0 14px}
         }
         @media (max-width:599.98px){
             .app-main{padding:14px}
@@ -143,10 +138,15 @@
                         <div class="mb-3">
                             <label for="editNisn" class="form-label">NISN</label>
                             <input type="text" class="form-control" id="editNisn" inputmode="numeric" pattern="\d{10,16}" maxlength="16" required>
+                            <div class="form-text">10–16 digit angka, maksimal 16 karakter.</div>
                         </div>
                         <div class="mb-3">
                             <label for="editNama" class="form-label">Nama Siswa</label>
                             <input type="text" class="form-control" id="editNama" minlength="3" maxlength="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editSekolah" class="form-label">Asal Sekolah</label>
+                            <input type="text" class="form-control" id="editSekolah" minlength="3" maxlength="150" required>
                         </div>
                         <div class="row g-3">
                             <div class="col-6">
@@ -283,7 +283,7 @@
             const rows = list;
             let tableHtml = '<div class="table-responsive table-card"><table class="table table-hover mb-0"><thead><tr>';
             tableHtml += '<th style="width:44px"><input type="checkbox" id="checkAll" aria-label="Pilih semua"></th>';
-            tableHtml += '<th>No</th><th>NISN</th><th>Nama</th>';
+            tableHtml += '<th>No</th><th>NISN</th><th>Nama</th><th>Asal Sekolah</th>';
             tableHtml += '<th class="num">Total Skor</th><th>Status Eligible</th>';
             tableHtml += '<th style="width:190px">Aksi</th></tr></thead><tbody>';
             
@@ -298,6 +298,7 @@
                 tableHtml += '<td>' + no + '</td>';
                 tableHtml += '<td>' + escapeHtml(s.nisn) + '</td>';
                 tableHtml += '<td>' + escapeHtml(s.nama) + '</td>';
+                tableHtml += '<td>' + escapeHtml(s.asal_sekolah || '—') + '</td>';
                 tableHtml += '<td class="num">' + num(Number(s.total_skor)) + '</td>';
                 tableHtml += '<td><span class="badge-status ' + badgeClass + '">' + badgeText + '</span></td>';
                 tableHtml += '<td><div class="action-btns">';
@@ -319,6 +320,7 @@
                 const id = Number(s.id);
                 cardsHtml += '<div class="card mb-2 p-3">';
                 cardsHtml += '<div class="d-flex justify-content-between"><div><b>' + no + '. ' + escapeHtml(s.nama) + '</b></div><div class="text-muted2" style="font-size:12px">NISN ' + escapeHtml(s.nisn) + '</div></div>';
+                cardsHtml += '<div class="text-muted2" style="font-size:12px">Asal sekolah: ' + escapeHtml(s.asal_sekolah || '—') + '</div>';
                 cardsHtml += '<div><span class="badge-status ' + badgeClass + '">' + badgeText + '</span></div>';
                 cardsHtml += '<div class="d-flex justify-content-between align-items-center mt-2">';
                 cardsHtml += '<span>Skor <b>' + num(Number(s.total_skor)) + '</b></span>';
@@ -428,11 +430,12 @@
                         return;
                     }
                     
-                    const head = ['No', 'NISN', 'Nama', 'Total Skor', 'Status Eligible'];
+                    const head = ['No', 'NISN', 'Nama', 'Asal Sekolah', 'Total Skor', 'Status Eligible'];
                     const body = selectedStudents.map((s, i) => [
                         i + 1,
                         s.nisn,
                         s.nama,
+                        s.asal_sekolah || '',
                         s.total_skor.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2}),
                         s.status_eligible === 1 ? 'Layak' : 'Tidak Layak'
                     ]);
@@ -466,6 +469,7 @@
                     document.getElementById('detailBody').innerHTML = `
                         <div class="detail-grid">
                             <div><div class="text-muted2" style="font-size:12px">NISN</div><div class="fw-semibold">${escapeHtml(s.nisn)}</div></div>
+                            <div><div class="text-muted2" style="font-size:12px">Asal Sekolah</div><div class="fw-semibold">${escapeHtml(s.asal_sekolah || '—')}</div></div>
                             <div><div class="text-muted2" style="font-size:12px">Waktu Hitung</div><div class="fw-semibold">${escapeHtml(s.created_at)}</div></div>
                             <div><div class="text-muted2" style="font-size:12px">Nilai Ujian (bobot ${num(bobotUjian)})</div><div class="fw-semibold">${num(Number(s.nilai_ujian))}</div></div>
                             <div><div class="text-muted2" style="font-size:12px">Nilai Raport (bobot ${num(bobotRaport)})</div><div class="fw-semibold">${num(Number(s.nilai_raport))}</div></div>
@@ -496,6 +500,7 @@
                     document.getElementById('editId').value = s.id;
                     document.getElementById('editNisn').value = s.nisn;
                     document.getElementById('editNama').value = s.nama;
+                    document.getElementById('editSekolah').value = s.asal_sekolah || '';
                     document.getElementById('editNilaiUjian').value = Number(s.nilai_ujian);
                     document.getElementById('editNilaiRaport').value = Number(s.nilai_raport);
                     document.getElementById('editError').classList.add('d-none');
@@ -523,6 +528,7 @@
             const payload = {
                 nisn: document.getElementById('editNisn').value.trim(),
                 nama: document.getElementById('editNama').value.trim(),
+                asal_sekolah: document.getElementById('editSekolah').value.trim(),
                 nilai_ujian: Number(document.getElementById('editNilaiUjian').value),
                 nilai_raport: Number(document.getElementById('editNilaiRaport').value)
             };
@@ -601,6 +607,7 @@
         // Format number Indo
         function num(v) { return v.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2}); }
     </script>
+    <script src="/assets/js/app-shell.js"></script>
     <script src="/assets/js/auth-guard.js"></script>
 </body>
 </html>

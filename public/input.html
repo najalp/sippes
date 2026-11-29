@@ -6,6 +6,7 @@
     <title>Input Data Siswa - Sistem SNBP</title>
     <link href="/assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/css/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/app-shell.css" rel="stylesheet">
     <style>
         :root{
             --primary:#2c3e50; --primary-dark:#1f2d3d; --accent:#6c5ce7;
@@ -50,12 +51,6 @@
         .total-indicator.invalid{color:var(--danger)}
         .empty-state{text-align:center;padding:48px 16px;color:var(--muted)}
         .empty-state i{font-size:40px;color:#cfd6dd}
-        .toast-container{position:fixed;top:20px;right:20px;z-index:1090}
-        @media (max-width:991.98px){
-            .sidebar{display:none}
-            .app-main{margin-left:0;padding:16px}
-            .app-header{padding:0 14px}
-        }
         @media (max-width:599.98px){
             .app-main{padding:14px}
             .stat-card .stat-value{font-size:26px}
@@ -79,13 +74,21 @@
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label" for="fNisn">NISN <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="fNisn" inputmode="numeric" placeholder="1234567890" required>
-                                    <div class="form-text" id="errNisn">16 digit angka, harus unik.</div>
+                                    <input type="text" class="form-control" id="fNisn" inputmode="numeric" pattern="\d{10,16}" maxlength="16" placeholder="1234567890" required>
+                                    <div class="form-text" id="errNisn">10–16 digit angka, maksimal 16 karakter, harus unik.</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label" for="fNama">Nama Siswa <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="fNama" placeholder="Nama lengkap siswa" required>
+                                    <input type="text" class="form-control" id="fNama" maxlength="100" placeholder="Nama lengkap siswa" required>
                                     <div class="form-text" id="errNama">Sesuai ijazah.</div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mt-1">
+                                <div class="col-12">
+                                    <label class="form-label" for="fSekolah">Asal Sekolah <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="fSekolah" maxlength="150" placeholder="Nama SMP asal siswa" required>
+                                    <div class="form-text" id="errSekolah">Wajib diisi, 3–150 karakter.</div>
                                 </div>
                             </div>
                             
@@ -103,7 +106,7 @@
                             </div>
                             
                             <div class="alert alert-info py-2 mt-3 small mb-0">
-                                <i class="bi bi-info-circle me-1"></i> Bobot saat ini: Ujian 60% · Raport 40% (dari Kelola Kriteria).
+                                <i class="bi bi-info-circle me-1"></i> Bobot penilaian aktif: Ujian 60% · Raport 40% (dapat diubah di Dashboard).
                             </div>
                             
                             <div class="d-flex justify-content-end gap-2 mt-4">
@@ -112,12 +115,11 @@
                                     <i class="bi bi-calculator me-1"></i>Hitung & Simpan
                                 </button>
                             </div>
+                            <div class="alert alert-success py-2 mt-3 small d-none" id="savedInfo"></div>
                         </form>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 
     <div class="preview-box mt-3" id="previewBox">
         <div class="fw-semibold mb-2"><i class="bi bi-clipboard-data me-1"></i> Pratinjau Perhitungan</div>
@@ -128,8 +130,14 @@
         <div class="mt-2" id="previewStatus"><span class="text-muted2" style="font-size:12px">Status: —</span></div>
         <div class="form-text mt-3"><i class="bi bi-info-circle me-1"></i> Pratinjau memakai bobot saat ini. Hasil final dihitung oleh Python engine.</div>
     </div>
+        </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
 
     <script src="/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/js/app-shell.js"></script>
     <script>
         // Update preview when inputs change
         const previewScore = document.getElementById('previewScore');
@@ -137,7 +145,25 @@
         const ujianInput = document.getElementById('fUjian');
         const raportInput = document.getElementById('fRaport');
         let weights = {ujian: 0.6, raport: 0.4};
-        
+
+        // NISN hanya angka, maksimal 16 karakter (dijaga juga oleh atribut maxlength)
+        const nisnInput = document.getElementById('fNisn');
+        nisnInput.addEventListener('input', () => {
+            const bersih = nisnInput.value.replace(/\D/g, '').slice(0, 16);
+            if (nisnInput.value !== bersih) nisnInput.value = bersih;
+        });
+        ['fUjian', 'fRaport'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('keydown', e => {
+                if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+            });
+            el.addEventListener('input', () => {
+                if (el.value && !/^\d{1,3}(\.\d{0,2})?$/.test(el.value)) {
+                    el.value = el.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 6);
+                }
+            });
+        });
+
         // Ambil bobot aktif dari database
         fetch('/api/criteria')
             .then(r => r.json())
@@ -197,20 +223,24 @@
             
             const nisn = document.getElementById('fNisn').value.trim();
             const nama = document.getElementById('fNama').value.trim();
-            const u = parseFloat(document.getElementById('fUjian').value);
-            const r = parseFloat(document.getElementById('fRaport').value);
+            const sekolah = document.getElementById('fSekolah').value.trim();
+            const uText = document.getElementById('fUjian').value.trim();
+            const rText = document.getElementById('fRaport').value.trim();
+            const u = Number(uText);
+            const r = Number(rText);
+            const scorePattern = /^\d{1,3}(\.\d{1,2})?$/;
             
             // Client-side validation
             let ok = true;
             const errNisn = document.getElementById('errNisn');
             const errNama = document.getElementById('errNama');
+            const errSekolah = document.getElementById('errSekolah');
             const errUjian = document.getElementById('errUjian');
             const errRaport = document.getElementById('errRaport');
             
-            // NISN validation
-            const nisnPattern = /^\d{10,16}$/;
-            if (!nisnPattern.test(nisn)) {
-                errNisn.textContent = 'NISN harus 10-16 digit angka';
+            // NISN validation: 10-16 digit, tidak lebih dari 16 karakter
+            if (!/^\d{10,16}$/.test(nisn)) {
+                errNisn.textContent = 'NISN harus 10-16 digit angka (maksimal 16 karakter)';
                 errNisn.parentElement.classList.add('has-error');
                 ok = false;
             } else {
@@ -219,18 +249,28 @@
             }
             
             // Nama validation
-            if (nama.length < 3) {
-                errNama.textContent = 'Nama minimal 3 karakter';
+            if (nama.length < 3 || nama.length > 100) {
+                errNama.textContent = 'Nama harus 3-100 karakter';
                 errNama.parentElement.classList.add('has-error');
                 ok = false;
             } else {
                 errNama.textContent = '';
                 errNama.parentElement.classList.remove('has-error');
             }
+
+            // Asal sekolah validation
+            if (sekolah.length < 3 || sekolah.length > 150) {
+                errSekolah.textContent = 'Asal sekolah harus 3-150 karakter';
+                errSekolah.parentElement.classList.add('has-error');
+                ok = false;
+            } else {
+                errSekolah.textContent = '';
+                errSekolah.parentElement.classList.remove('has-error');
+            }
             
-            // Nilai validation
-            if (isNaN(u) || u < 0 || u > 100) {
-                errUjian.textContent = 'Nilai harus antara 0-100';
+            // Nilai validation: hanya angka desimal, bukan teks bebas
+            if (!scorePattern.test(uText) || u < 0 || u > 100) {
+                errUjian.textContent = 'Nilai ujian harus angka 0-100 (maksimal 2 desimal)';
                 errUjian.parentElement.classList.add('has-error');
                 ok = false;
             } else {
@@ -238,8 +278,8 @@
                 errUjian.parentElement.classList.remove('has-error');
             }
             
-            if (isNaN(r) || r < 0 || r > 100) {
-                errRaport.textContent = 'Nilai harus antara 0-100';
+            if (!scorePattern.test(rText) || r < 0 || r > 100) {
+                errRaport.textContent = 'Nilai raport harus angka 0-100 (maksimal 2 desimal)';
                 errRaport.parentElement.classList.add('has-error');
                 ok = false;
             } else {
@@ -261,6 +301,7 @@
             const formData = {
                 nisn,
                 nama,
+                asal_sekolah: sekolah,
                 nilai_ujian: u,
                 nilai_raport: r
             };
@@ -274,11 +315,17 @@
             const data = await response.json();
             
             if (data.success) {
+                const s = data.student || {};
+                const info = document.getElementById('savedInfo');
+                info.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Data <b>' +
+                    (s.nama || nama) + '</b> tersimpan (skor ' + (s.total_skor || '—') +
+                    '). <a href="/ranking">Lihat di ranking →</a>';
+                info.classList.remove('d-none');
                 toast('Data siswa berhasil disimpan.', 'success');
-                // Redirect to ranking after a short delay
+                document.getElementById('studentForm').reset();
                 setTimeout(() => {
                     window.location.href = '/ranking';
-                }, 1000);
+                }, 1800);
             } else {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-calculator me-1"></i>Hitung & Simpan';

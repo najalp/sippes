@@ -24,6 +24,13 @@ SQL
 echo "== Memuat skema =="
 $SUDO "$MYSQL_CLIENT" < "$ROOT_DIR/database/init.sql"
 
+echo "== Menjalankan migrasi =="
+for migration in "$ROOT_DIR"/database/migrations/*.sql; do
+    [ -e "$migration" ] || continue
+    echo "..  $(basename "$migration")"
+    $SUDO "$MYSQL_CLIENT" sippses < "$migration"
+done
+
 if command -v setsebool >/dev/null 2>&1; then
     $SUDO setsebool -P httpd_can_network_connect_db 1 || true
 fi

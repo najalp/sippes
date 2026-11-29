@@ -6,6 +6,7 @@
     <title>Dashboard - Sistem SNBP</title>
     <link href="/assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/css/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/app-shell.css" rel="stylesheet">
     <style>
         :root{
             --primary:#2c3e50; --primary-dark:#1f2d3d; --accent:#6c5ce7;
@@ -14,13 +15,6 @@
         }
         *{box-sizing:border-box}
         body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--primary);font-size:14px}
-        .app-header{position:sticky;top:0;z-index:1030;height:56px;background:var(--primary);color:#fff;display:flex;align-items:center;padding:0 22px;gap:14px}
-        .app-header .brand{color:#fff;text-decoration:none;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
-        .sidebar{position:fixed;top:56px;bottom:0;left:0;width:230px;background:var(--primary);padding:14px 10px;overflow-y:auto}
-        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:7px;color:#cfd8e3;text-decoration:none;font-weight:500;margin-bottom:4px}
-        .sidebar a:hover{background:rgba(255,255,255,.08);color:#fff}
-        .sidebar a.active{background:var(--accent);color:#fff}
-        .app-main{margin-left:230px;padding:22px}
         .card{border:1px solid var(--border);border-radius:10px;box-shadow:0 1px 3px rgba(44,62,80,.08);background:var(--surface)}
         .card-header{background:#fff;border-bottom:1px solid var(--border);font-weight:600;padding:14px 20px;border-radius:10px 10px 0 0}
         .stat-card{padding:18px 20px;height:100%}
@@ -41,29 +35,9 @@
         .btn-accent:hover{background:#5b4bd6;border-color:#5b4bd6;color:#fff}
         .form-control,.form-select{height:38px;border-color:var(--border);border-radius:6px;font-size:14px}
         .form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.18)}
-        .toast-container{position:fixed;top:20px;right:20px;z-index:1090}
-        @media (max-width:991.98px){
-            .sidebar{display:none}
-            .app-main{margin-left:0;padding:16px}
-        }
     </style>
 </head>
 <body>
-    <header class="app-header">
-        <a href="/dashboard" class="brand"><i class="bi bi-mortarboard-fill"></i> Sistem SNBP</a>
-        <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><span id="headerUser">Admin</span></span>
-            <button class="btn btn-sm btn-outline-light" id="logoutBtn" style="height:32px"><i class="bi bi-box-arrow-right me-1"></i>Keluar</button>
-        </div>
-    </header>
-
-    <nav class="sidebar" aria-label="Navigasi utama">
-        <a href="/dashboard" class="active"><i class="bi bi-speedometer2"></i>Dashboard</a>
-        <a href="/input"><i class="bi bi-person-plus"></i>Input Data Siswa</a>
-        <a href="#criteria"><i class="bi bi-sliders"></i>Kelola Kriteria</a>
-        <a href="/ranking"><i class="bi bi-trophy"></i>Ranking &amp; Hasil</a>
-    </nav>
-
     <main class="app-main" id="mainContent">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
@@ -97,7 +71,7 @@
             </div>
             <div class="col-lg-5">
                 <div class="card mb-3" id="criteria">
-                    <div class="card-header">Kelola Kriteria</div>
+                    <div class="card-header">Bobot Penilaian</div>
                     <div class="card-body">
                         <form id="criteriaForm">
                             <div class="mb-2">
@@ -146,11 +120,6 @@
                 loadDashboard();
             })
             .catch(() => window.location.href = '/login');
-
-        document.getElementById('logoutBtn').addEventListener('click', async () => {
-            await fetch('/api/auth/logout', {method: 'POST'});
-            window.location.href = '/login';
-        });
 
         function loadDashboard() {
             fetch('/api/dashboard')
@@ -230,5 +199,6 @@
             el.addEventListener('hidden.bs.toast', () => el.remove());
         }
     </script>
+    <script src="/assets/js/app-shell.js"></script>
 </body>
 </html>

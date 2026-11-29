@@ -36,8 +36,9 @@ Tidak ada lagi HTML yang ditulis di dalam file PHP.
 SIPPSES/
 ├── public/                 # DocumentRoot (hanya aset publik)
 │   ├── *.html              # frontend murni, tanpa sintaks PHP
+│   ├── asal-sekolah.html   # input asal sekolah per siswa
 │   ├── api/index.php       # router JSON (tanpa HTML)
-│   ├── assets/             # Bootstrap, ikon, auth-guard.js
+│   ├── assets/             # Bootstrap, ikon, app-shell, auth-guard.js
 │   └── .htaccess
 ├── app/                    # backend PHP
 │   ├── bootstrap.php
@@ -48,7 +49,7 @@ SIPPSES/
 │   ├── services/           # EligibilityService.php
 │   └── helpers/
 ├── python/calculate_eligibility.py
-├── database/init.sql
+├── database/               # init.sql + migrations/ (asal_sekolah)
 ├── scripts/                # seed.php, setup_db.sh, deploy.sh
 ├── deploy/apache/sippses.conf
 ├── legacy/                 # implementasi lama (SQLite), tidak dipakai
@@ -88,8 +89,10 @@ flowchart LR
 4. Session PHP dibuat; response JSON berisi user & role.
 
 ### 4.3. Tambah siswa
-1. `input.html` memvalidasi input di klien lalu `POST /api/students`.
-2. `StudentController::store` memvalidasi NISN, nama, dan rentang nilai.
+1. `input.html` memvalidasi input di klien lalu `POST /api/students`:
+   NISN 10–16 digit angka, nama 3–100 karakter, asal sekolah 3–150 karakter,
+   dan nilai hanya angka 0–100 (maksimal dua desimal).
+2. `StudentController::store` memvalidasi ulang hal yang sama di server.
 3. Bobot aktif dibaca dari tabel `criteria`.
 4. `EligibilityService` menjalankan Python via `proc_open` (tanpa shell).
 5. `Student::createWithLog` menyimpan `students` + `calculation_logs`
@@ -110,6 +113,15 @@ flowchart LR
 4. Hapus memakai `DELETE /api/students/{id}` dengan konfirmasi modal;
    `calculation_logs` ikut terhapus melalui `ON DELETE CASCADE`.
 
+### 4.6. Panel navigasi & asal sekolah
+- `public/assets/js/app-shell.js` menyuntik header dan panel yang sama ke
+  `dashboard`, `input`, `ranking`, dan `asal-sekolah`, sehingga panel tidak
+  hilang saat berpindah halaman.
+- Menu lama **Kelola Kriteria** diganti **Input Asal Sekolah**
+  (`/asal-sekolah`). Halaman ini mengisi kolom `asal_sekolah` siswa lewat
+  `PUT /api/students/{id}` (per baris atau sekaligus).
+- Pengaturan bobot tetap tersedia sebagai kartu **Bobot Penilaian** di dashboard.
+
 ---
 
 ## 5. Skema Database (MySQL)
@@ -117,7 +129,7 @@ flowchart LR
 ```sql
 users(id, username UNIQUE, password, role ENUM('admin','guru'), created_at)
 criteria(id, nama_kriteria, bobot DECIMAL(4,2), created_at)
-students(id, nisn UNIQUE, nama, nilai_ujian, nilai_raport,
+students(id, nisn UNIQUE, nama, asal_sekolah, nilai_ujian, nilai_raport,
          total_skor, status_eligible, created_at)
 calculation_logs(id, student_id FK, input_data JSON,
                  hasil_skor, hasil_status, created_at)

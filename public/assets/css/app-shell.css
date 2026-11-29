@@ -1,0 +1,21 @@
+/* Panel navigasi bersama untuk semua halaman setelah login. */
+:root{
+    --shell-primary:#2c3e50;
+    --shell-accent:#6c5ce7;
+    --shell-bg:#f4f4f4;
+}
+*{box-sizing:border-box}
+body.has-app-shell{padding-top:56px;background:var(--shell-bg)}
+.app-header{position:fixed;top:0;left:0;right:0;z-index:1030;height:56px;background:var(--shell-primary);color:#fff;display:flex;align-items:center;padding:0 22px;gap:14px}
+.app-header .brand{color:#fff;text-decoration:none;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.sidebar{position:fixed;top:56px;bottom:0;left:0;width:230px;background:var(--shell-primary);padding:14px 10px;overflow-y:auto;z-index:1020}
+.sidebar a{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:7px;color:#cfd8e3;text-decoration:none;font-weight:500;margin-bottom:4px;white-space:nowrap}
+.sidebar a:hover{background:rgba(255,255,255,.08);color:#fff}
+.sidebar a.active{background:var(--shell-accent);color:#fff}
+.app-main{margin-left:230px;padding:22px}
+.toast-container{position:fixed;top:70px;right:20px;z-index:1090}
+@media (max-width:991.98px){
+    .sidebar{position:static;width:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 10px}
+    .sidebar a{padding:8px 12px;margin-bottom:0;font-size:13px}
+    .app-main{margin-left:0;padding:16px}
+}

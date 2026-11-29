@@ -114,25 +114,29 @@ final class StudentController
         return $student;
     }
 
-    /** @return array{nisn:string,nama:string,nilai_ujian:float,nilai_raport:float} */
+    /** @return array{nisn:string,nama:string,asal_sekolah:string,nilai_ujian:float,nilai_raport:float} */
     private function validate(array $input, ?int $excludeId): array
     {
         $nisn = trim((string) ($input['nisn'] ?? ''));
         $nama = trim((string) ($input['nama'] ?? ''));
-        $nilaiUjian = filter_var($input['nilai_ujian'] ?? null, FILTER_VALIDATE_FLOAT);
-        $nilaiRaport = filter_var($input['nilai_raport'] ?? null, FILTER_VALIDATE_FLOAT);
+        $asalSekolah = trim((string) ($input['asal_sekolah'] ?? ''));
+        $nilaiUjian = $this->score($input['nilai_ujian'] ?? null);
+        $nilaiRaport = $this->score($input['nilai_raport'] ?? null);
 
         if (!preg_match('/^\d{10,16}$/', $nisn)) {
             Response::error('NISN harus 10-16 digit angka.', 422);
         }
-        if (mb_strlen($nama) < 3) {
-            Response::error('Nama minimal 3 karakter.', 422);
+        if (mb_strlen($nama) < 3 || mb_strlen($nama) > 100) {
+            Response::error('Nama harus 3-100 karakter.', 422);
         }
-        if ($nilaiUjian === false || $nilaiUjian < 0 || $nilaiUjian > 100) {
-            Response::error('Nilai ujian harus antara 0-100.', 422);
+        if (mb_strlen($asalSekolah) < 3 || mb_strlen($asalSekolah) > 150) {
+            Response::error('Asal sekolah harus 3-150 karakter.', 422);
         }
-        if ($nilaiRaport === false || $nilaiRaport < 0 || $nilaiRaport > 100) {
-            Response::error('Nilai raport harus antara 0-100.', 422);
+        if ($nilaiUjian === null) {
+            Response::error('Nilai ujian harus berupa angka antara 0-100.', 422);
+        }
+        if ($nilaiRaport === null) {
+            Response::error('Nilai raport harus berupa angka antara 0-100.', 422);
         }
 
         $existing = Student::findByNisn($nisn);
@@ -143,9 +147,25 @@ final class StudentController
         return [
             'nisn' => $nisn,
             'nama' => $nama,
-            'nilai_ujian' => (float) $nilaiUjian,
-            'nilai_raport' => (float) $nilaiRaport,
+            'asal_sekolah' => $asalSekolah,
+            'nilai_ujian' => $nilaiUjian,
+            'nilai_raport' => $nilaiRaport,
         ];
+    }
+
+    /** Terima angka atau string angka desimal; tolak teks, notasi ilmiah, dan di luar 0-100. */
+    private function score(mixed $value): ?float
+    {
+        if (is_int($value) || is_float($value)) {
+            $number = (float) $value;
+        } else {
+            $text = trim((string) $value);
+            if ($text === '' || !preg_match('/^\d{1,3}(\.\d{1,2})?$/', $text)) {
+                return null;
+            }
+            $number = (float) $text;
+        }
+        return $number >= 0 && $number <= 100 ? $number : null;
     }
 
     private function present(?array $student): ?array

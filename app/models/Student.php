@@ -32,7 +32,7 @@ final class Student
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $sql = "SELECT id, nisn, nama, nilai_ujian, nilai_raport, total_skor, status_eligible, created_at
+        $sql = "SELECT id, nisn, nama, asal_sekolah, nilai_ujian, nilai_raport, total_skor, status_eligible, created_at
                 FROM students WHERE $where
                 ORDER BY total_skor DESC, id ASC
                 LIMIT $limit OFFSET $offset";
@@ -67,7 +67,7 @@ final class Student
     /**
      * Simpan siswa + calculation_logs dalam satu transaksi.
      *
-     * @param array{nisn:string,nama:string,nilai_ujian:float,nilai_raport:float,total_skor:float,status_eligible:bool,bobot_ujian:float,bobot_raport:float} $data
+     * @param array{nisn:string,nama:string,asal_sekolah:string,nilai_ujian:float,nilai_raport:float,total_skor:float,status_eligible:bool,bobot_ujian:float,bobot_raport:float} $data
      */
     public static function createWithLog(array $data): int
     {
@@ -75,12 +75,13 @@ final class Student
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
-                'INSERT INTO students (nisn, nama, nilai_ujian, nilai_raport, total_skor, status_eligible)
-                 VALUES (:nisn, :nama, :nilai_ujian, :nilai_raport, :total_skor, :status_eligible)'
+                'INSERT INTO students (nisn, nama, asal_sekolah, nilai_ujian, nilai_raport, total_skor, status_eligible)
+                 VALUES (:nisn, :nama, :asal_sekolah, :nilai_ujian, :nilai_raport, :total_skor, :status_eligible)'
             );
             $stmt->execute([
                 ':nisn' => $data['nisn'],
                 ':nama' => $data['nama'],
+                ':asal_sekolah' => $data['asal_sekolah'],
                 ':nilai_ujian' => $data['nilai_ujian'],
                 ':nilai_raport' => $data['nilai_raport'],
                 ':total_skor' => $data['total_skor'],
@@ -97,6 +98,7 @@ final class Student
                 ':input_data' => json_encode([
                     'nisn' => $data['nisn'],
                     'nama' => $data['nama'],
+                    'asal_sekolah' => $data['asal_sekolah'],
                     'nilai_ujian' => $data['nilai_ujian'],
                     'nilai_raport' => $data['nilai_raport'],
                     'bobot_ujian' => $data['bobot_ujian'],
@@ -117,7 +119,7 @@ final class Student
     /**
      * Perbarui data siswa dan simpan log perhitungan terbaru dalam satu transaksi.
      *
-     * @param array{nisn:string,nama:string,nilai_ujian:float,nilai_raport:float,total_skor:float,status_eligible:bool,bobot_ujian:float,bobot_raport:float} $data
+     * @param array{nisn:string,nama:string,asal_sekolah:string,nilai_ujian:float,nilai_raport:float,total_skor:float,status_eligible:bool,bobot_ujian:float,bobot_raport:float} $data
      */
     public static function updateWithLog(int $id, array $data): void
     {
@@ -126,15 +128,16 @@ final class Student
         try {
             $stmt = $pdo->prepare(
                 'UPDATE students
-                 SET nisn = :nisn, nama = :nama, nilai_ujian = :nilai_ujian,
-                     nilai_raport = :nilai_raport, total_skor = :total_skor,
-                     status_eligible = :status_eligible
+                 SET nisn = :nisn, nama = :nama, asal_sekolah = :asal_sekolah,
+                     nilai_ujian = :nilai_ujian, nilai_raport = :nilai_raport,
+                     total_skor = :total_skor, status_eligible = :status_eligible
                  WHERE id = :id'
             );
             $stmt->execute([
                 ':id' => $id,
                 ':nisn' => $data['nisn'],
                 ':nama' => $data['nama'],
+                ':asal_sekolah' => $data['asal_sekolah'],
                 ':nilai_ujian' => $data['nilai_ujian'],
                 ':nilai_raport' => $data['nilai_raport'],
                 ':total_skor' => $data['total_skor'],
@@ -150,6 +153,7 @@ final class Student
                 ':input_data' => json_encode([
                     'nisn' => $data['nisn'],
                     'nama' => $data['nama'],
+                    'asal_sekolah' => $data['asal_sekolah'],
                     'nilai_ujian' => $data['nilai_ujian'],
                     'nilai_raport' => $data['nilai_raport'],
                     'bobot_ujian' => $data['bobot_ujian'],
