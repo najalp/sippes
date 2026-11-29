@@ -6,6 +6,11 @@ Arsitektur **terpisah per teknologi**: halaman HTML murni di `public/`, API JSON
 PHP di `public/api/` + `app/`, perhitungan Python di `python/`, dan database
 MySQL/MariaDB di `database/`.
 
+## Panduan instalasi
+
+- **Fedora/RHEL:** `install_deps.sh` → `scripts/setup_db.sh --demo` → `scripts/deploy.sh`.
+- **Windows + XAMPP:** lihat [PANDUAN_XAMPP.md](PANDUAN_XAMPP.md).
+
 ## Stack
 
 | Lapisan | Teknologi | Lokasi |
